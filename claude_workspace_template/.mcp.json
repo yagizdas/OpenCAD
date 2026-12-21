@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "insaat-cad": {
+      "command": "insaat-autocad-mcp",
+      "args": [],
+      "env": {"INSAAT_WORKSPACE": ".", "INSAAT_LANG": "en", "INSAAT_BACKEND":"auto", "PYTHONUTF8":"1"}
+    }
+  }
+}

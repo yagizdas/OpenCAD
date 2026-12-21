@@ -1,0 +1,34 @@
+# Virtual environments & dependencies
+.venv/
+node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Pulled upstream reference repositories (local context for Codex/dev)
+references/
+
+# Build & bundle artifacts
+dist/
+build/
+*.mcpb
+*.dxt
+*.zip
+
+# CAD scratch & temp IPC queues
+tmp/
+.ipc_queue/
+*.bak
+*.dwl
+*.dwl2
+
+# OS & secrets
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+.cad_backups/
+.insaat-*.ready

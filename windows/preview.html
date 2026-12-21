@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İnşaat CAD · Windows</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#10263b;--green:#086859;--blue:#144d72;--ice:#ebf3f8}
+body{margin:0;color:var(--ink);font:16px/1.45 "Segoe UI","Avenir Next",Arial,sans-serif;background:#eff4f7}
+main{width:min(94vw,904px);margin:clamp(16px,5vh,55px) auto}
+header,nav,footer,.languages{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.languages{gap:0}
+header{margin-bottom:20px}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.2;letter-spacing:-.04em;margin:0}
+p{margin:0}
+button,a{border:0;background:transparent;color:var(--blue);font:600 15px "Segoe UI","Avenir Next",sans-serif;cursor:pointer;padding:11px 16px}
+button:focus-visible,a:focus-visible{outline:3px solid #d7801b;outline-offset:-3px}
+button:hover{background:#deebf1}
+button[aria-pressed=true]{color:white;background:var(--blue)}
+nav{justify-content:flex-start;gap:3px;border-bottom:1px solid #bfccd4}
+#frame{position:relative;overflow:hidden;background:white;box-shadow:0 12px 32px #223a5114;aspect-ratio:904/578}
+#screen{position:absolute;width:904px;height:578px;transform-origin:top left;background:linear-gradient(to right,#10263b 354px,white 354px);font:15px/1.32 "Segoe UI",Arial,sans-serif}
+#screen div,#screen img{position:absolute;display:flex;align-items:center;white-space:pre-wrap;overflow:hidden}
+#screen img{object-fit:contain}
+.brand,.measure{color:white;font-weight:700;font-size:22px}
+.measure{font-size:23px}
+.caption,.muted{color:#abe3df}
+.title{font-size:29px;font-weight:700}
+.body{font-size:17px}
+.tag,.status{font-size:14px;color:var(--green)}
+.bold,.tag{font-weight:bold}
+.small{font-size:14px;color:#435e70}
+.path{background:var(--ice);padding-inline:12px;font-size:14px}
+.primary,.picked,.light,.link,.secondary{color:var(--blue);justify-content:center;text-align:center;padding:0 6px}
+.primary,.picked,.secondary{font-weight:bold}
+.light{background:var(--ice)}
+.secondary{border:1px solid #a3bdcf}
+.primary,.picked{color:white;background:var(--green)}
+.picked{background:var(--blue)}
+footer{margin-top:22px}
+footer p{max-width:560px;font-size:15px;color:#3f5b70}
+a{background:var(--green);color:white;text-decoration:none;padding:14px 22px;border-radius:6px}
+a:hover{background:#09534b}
+@media(max-width:680px){button{padding:10px;font-size:14px}nav{gap:0}}
+</style></head>
+<body><main>
+<header><h1 id="heading"></h1><div class="languages"><button id="en">English</button><button id="tr" lang="tr">Türkçe</button></div></header>
+<nav id="views"></nav>
+<div id="frame"><div id="screen" role="group" aria-live="polite"></div></div>
+<footer><p id="note"></p><a id="download" href="Insaat-CAD-Windows.exe" download></a></footer>
+</main>
+<script>
+const pages=@PAGES@;
+const pictures=@PICTURES@;
+const el=id=>document.getElementById(id);
+let lang="en",view="start";
+const captions=[["start","Set up","Kurulum"],["install","Connect","Bağlantı"],["work","Excel takeoff","Excel metrajı"],["pdf","PDF review","PDF kontrolü"],["help","Help","Yardım"],["lt","AutoCAD LT","AutoCAD LT"]];
+function scale(){el("screen").style.transform="scale("+el("frame").clientWidth/904+")"}
+function render(){
+    const tr=lang==="tr";
+    document.documentElement.lang=lang;
+    el("heading").textContent=tr?"Windows uygulaması önizlemesi":"Windows app preview";
+    el("note").textContent=tr?"Bu ekranlar yalnızca önizlemedir. Üstteki sekmelerle gezinin. Kurulum için Windows uygulamasını açın.":"Use the tabs to preview each screen. Open the Windows app to set up your actual project.";
+    el("download").textContent=tr?"Windows uygulamasını indir":"Download Windows app";
+    for (const id of ["en","tr"])el(id).setAttribute("aria-pressed",id===lang);
+    el("views").replaceChildren(...captions.map(([id,enText,trText])=>{
+        const b=document.createElement("button");
+        b.textContent=tr?trText:enText;b.id="tab-"+id;b.setAttribute("aria-pressed",id===view);
+        b.onclick=()=>{view=id;render();el("tab-"+id).focus({preventScroll:true})};
+        return b;
+    }));
+    el("screen").replaceChildren(...pages[lang+"-"+view].map(item=>{
+        const img=item.Style==="logo"||item.Style==="plan";
+        const box=document.createElement(img?"img":"div");
+        box.className=item.Style;
+        if(img){box.src=pictures[item.Style==="logo"?"brand":lang];box.alt=item.Style==="logo"?"":"A-101"}
+        else {box.textContent=item.Text}
+        Object.assign(box.style,{left:item.X+"px",top:item.Y+"px",width:item.W+"px",height:item.H+"px"});
+        return box;
+    }));
+    scale();
+}
+for(const id of ["en","tr"])el(id).onclick=()=>{lang=id;render()};
+addEventListener("resize",scale);render();
+</script></body></html>

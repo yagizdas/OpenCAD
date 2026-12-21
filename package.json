@@ -1,0 +1,13 @@
+{
+  "name": "insaat-autocad-mcp-bundle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turnkey AutoCAD & AEC MCP connector bundle for Claude Desktop (.mcpb) and Claude Code / Team",
+  "scripts": {
+    "pack:mcpb": "python scripts/build_release.py",
+    "validate:mcpb": "mcpb validate"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "latest"
+  }
+}

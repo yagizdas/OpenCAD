@@ -1,0 +1,196 @@
+// Folder and extension preparation. No PowerShell, registry writes or changes to Claude settings.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Web.Script.Serialization;
+
+namespace Insaat {
+    public sealed class Project {
+        public const string Sample = "sample_villa_plan.dxf";
+        public const string Book = "sample_takeoff.xlsx";
+        public const string Preview = "sample_villa_plan.png";
+        const string StateFile = "active-project.json";
+        static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
+        static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
+
+        public string Folder { get; set; }
+        public string Language { get; set; }
+        public string Id { get; set; }
+
+        public static Stream Asset(string name) {
+            var stream = typeof(Project).Assembly.GetManifestResourceStream(name);
+            if (stream == null) throw new InvalidDataException("Missing package resource " + name);
+            return stream;
+        }
+
+        public static string FreeFolder(string parent) {
+            for (int n = 1; n <= 999; n++) {
+                string name = n == 1 ? "Insaat CAD" : "Insaat CAD " + n;
+                string path = Path.Combine(parent, name);
+                if (!Directory.Exists(path) && !File.Exists(path)) return path;
+            }
+            throw new IOException("Please choose another folder.");
+        }
+
+        static bool RegularDirectory(string path) {
+            return Directory.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0;
+        }
+
+        static bool Local(string path) {
+            return !String.IsNullOrWhiteSpace(path) && Path.IsPathRooted(path)
+                && !path.StartsWith(@"\\") && !path.StartsWith("//") && !path.Contains("$" + "{")
+                && !path.Contains(";") && Path.GetFullPath(path) == path;
+        }
+
+        public static Project Load(string storage) {
+            string file = Path.Combine(storage, StateFile);
+            if (!File.Exists(file)) return null;
+            var project = Json.Deserialize<Project>(File.ReadAllText(file));
+            Guid id;
+            if (project == null || !Guid.TryParseExact(project.Id, "N", out id) ||
+                !(project.Language == "tr" || project.Language == "en") ||
+                !Local(project.Folder) || !RegularDirectory(project.Folder) ||
+                !File.Exists(Path.Combine(project.Folder, Sample))) return null;
+            return project;
+        }
+
+        public string Extension(string storage) {
+            return Path.Combine(storage, Id, "Insaat-CAD.mcpb");
+        }
+
+        public static string WorkerFolder(string roaming) {
+            return Path.Combine(roaming,"Autodesk","ApplicationPlugins","InsaatCAD.bundle");
+        }
+
+        public static bool RegisterWorker(string roaming) {
+            string dest=WorkerFolder(roaming);
+            if (Directory.Exists(dest) || File.Exists(dest)) return false;
+            string staging=Path.Combine(Path.GetDirectoryName(dest),"InsaatCAD-"+Guid.NewGuid().ToString("N"));
+            string contents=Path.Combine(staging,"Contents");
+            Directory.CreateDirectory(contents);
+            using (var src=Asset("PackageContents.xml"))
+            using (var dst=new FileStream(Path.Combine(staging,"PackageContents.xml"),FileMode.CreateNew))
+                src.CopyTo(dst);
+            using (var bundle=new ZipArchive(Asset("portable.mcpb"),ZipArchiveMode.Read))
+            using (var lisp=bundle.GetEntry("src/insaat_autocad_mcp/lisp/mcp_dispatch.lsp").Open())
+            using (var dst=new FileStream(Path.Combine(contents,"mcp_dispatch.lsp"),FileMode.CreateNew))
+                lisp.CopyTo(dst);
+            Directory.Move(staging,dest);
+            return true;
+        }
+
+        public bool Verified() {
+            string file = Path.Combine(Folder, ".insaat-" + Id + ".ready");
+            try {
+                var info = new FileInfo(file);
+                return info.Exists && info.Length <= 8 && (info.Attributes & FileAttributes.ReparsePoint) == 0
+                    && File.ReadAllText(file).Trim() == "12";
+            } catch (IOException) { return false; }
+              catch (UnauthorizedAccessException) { return false; }
+        }
+
+        public static Project Prepare(string folder, string language, string storage) {
+            if (!Local(folder) || (language != "tr" && language != "en"))
+                throw new ArgumentException("Choose a local folder.");
+            var project = new Project { Folder = folder, Language = language, Id = Guid.NewGuid().ToString("N") };
+            string staging = Path.Combine(Path.GetDirectoryName(folder), ".insaat-" + project.Id);
+            // Stage and move, never populate an existing project or replace any of its files.
+            Directory.CreateDirectory(staging);
+            try {
+                foreach (string name in new[] {Sample, Preview, Book}) {
+                    using (var src = Asset(language + "." + name))
+                    using (var dst = new FileStream(Path.Combine(staging, name), FileMode.CreateNew))
+                        src.CopyTo(dst);
+                }
+                Directory.CreateDirectory(Path.Combine(staging, "Takeoffs"));
+                Directory.CreateDirectory(Path.Combine(staging, "Drawings"));
+                project.MakeExtension(storage);
+                Directory.Move(staging, folder);
+            } catch {
+                // Only remove files we staged, never a project folder.
+                if (RegularDirectory(staging)) {
+                    foreach (string name in new[] { Sample, Preview, Book })
+                        File.Delete(Path.Combine(staging, name));
+                    foreach (string sub in new[] { "Takeoffs", "Drawings" }) {
+                        var dir = Path.Combine(staging, sub);
+                        if (RegularDirectory(dir)) Directory.Delete(dir);
+                    }
+                    Directory.Delete(staging);
+                }
+                throw;
+            }
+            string state = Path.Combine(storage, StateFile);
+            string tmp = Path.Combine(storage, project.Id + ".tmp");
+            File.WriteAllText(tmp, Json.Serialize(project), Utf8);
+            if (File.Exists(state)) File.Replace(tmp, state, null);
+            else File.Move(tmp, state);
+            return project;
+        }
+
+        public void MakeExtension(string storage) {
+            // Only a private copy has a fixed folder. The distributable stays generic.
+            string path = Extension(storage);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            using (var source = new ZipArchive(Asset("portable.mcpb"), ZipArchiveMode.Read))
+            using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+            using (var target = new ZipArchive(file, ZipArchiveMode.Create)) {
+                foreach (var member in source.Entries) {
+                    using (var input = member.Open())
+                    using (var output = target.CreateEntry(member.FullName).Open()) {
+                        if (member.FullName != "manifest.json") {
+                            input.CopyTo(output);
+                            continue;
+                        }
+                        var manifest = Json.Deserialize<Dictionary<string, object>>(new StreamReader(input).ReadToEnd());
+                        var server = (Dictionary<string, object>)manifest["server"];
+                        var config = (Dictionary<string, object>)server["mcp_config"];
+                        var env = (Dictionary<string, object>)config["env"];
+                        env["INSAAT_WORKSPACE"] = Folder;
+                        env["ALLOWED_PATHS"] = Folder;
+                        env["INSAAT_LANG"] = Language;
+                        env["INSAAT_BACKEND"] = "auto";
+                        env["INSAAT_SETUP_ID"] = Id;
+                        manifest.Remove("user_config");
+                        manifest["description"] = (Language == "tr"
+                            ? "Çizim inceleme ve Excel metrajı. Çalışma klasörü • "
+                            : "Drawing review and Excel takeoffs. Project folder • ") + Folder;
+                        byte[] bytes = Utf8.GetBytes(Json.Serialize(manifest));
+                        output.Write(bytes, 0, bytes.Length);
+                    }
+                }
+            }
+        }
+
+        // Opaque copy names keep untrusted filenames out of instructions sent to Claude.
+        public string Import(string source) {
+            string ext = Path.GetExtension(source).ToLowerInvariant();
+            if (ext != ".pdf" && ext != ".dxf" && ext != ".dwg") throw new ArgumentException("DXF, DWG, PDF");
+            string dir = Path.Combine(Folder, "Drawings");
+            if (!RegularDirectory(Folder) || !RegularDirectory(dir) ||
+                (File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Choose a regular file and folder.");
+            string name = "Plan-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)
+                + "-" + Guid.NewGuid().ToString("N").Substring(0, 5) + ext;
+            File.Copy(source, Path.Combine(dir, name), false);
+            return "Drawings/" + name;
+        }
+
+        public string Request(string path, string task) {
+            bool tr = Language == "tr";
+            string intro = tr ? "İnşaat CAD ile " + path + " dosyasını incele. " :
+                "Use İnşaat CAD to inspect " + path + ". ";
+            if (task == "pdf") return intro + (tr ?
+                "İlk sayfayı göster. Revizyonları ve işaretli notları listele. Dosyayı değiştirme." :
+                "Show page 1 and list revision notes and markups. Leave the file unchanged.");
+            if (task == "review") return intro + (tr ?
+                "Planı göster. Birimleri, açık mahal sınırlarını, çift çizgileri ve ölçüleri kontrol et. Dosyayı değiştirme." :
+                "Show the plan. Check units, open room boundaries, duplicate lines and dimensions. Leave the file unchanged.");
+            return intro + (tr ?
+                "Çizim birimlerini kontrol et. Kapalı mahal sayısını ve toplam net alanı m² olarak ver. Planı göster ve metrajı Takeoffs klasöründe yeni bir Excel dosyasına aktar. Tarama alanlarını ayrı tut. Çizimi değiştirme." :
+                "Check units. Count the closed room boundaries and report total net area in m². Show the plan and export quantities to a new Excel file under Takeoffs. Keep hatch areas separate. Leave the drawing unchanged.");
+        }
+    }
+}

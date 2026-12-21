@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "build_backend"
+backend-path = ["."]
+
+[project]
+name = "insaat-autocad-mcp"
+version = "1.1.0"
+description = "Local drawing, review and quantity tools for construction teams"
+requires-python = ">=3.12"
+dependencies = [
+  "mcp>=2.4,<3", "ezdxf>=1.4.5,<2", "matplotlib>=3.9,<4",
+  "Pillow>=11", "openpyxl>=3.1.5,<4", "PyMuPDF>=1.25,<3",
+  "pywin32>=308; sys_platform == 'win32'",
+]
+
+[project.scripts]
+insaat-autocad-mcp = "insaat_autocad_mcp.server:main"
+insaat-cad-doctor = "insaat_autocad_mcp.doctor:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/insaat_autocad_mcp"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "build_backend.py", "pyproject.toml", "README.md"]
+
+[tool.setuptools.package-data]
+insaat_autocad_mcp = ["lisp/*.lsp", "*.html", "*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint.per-file-ignores]
+# Preserve upstream input validation and its public ValueError contract.
+"src/insaat_autocad_mcp/aec/geometry/*.py" = ["TRY004"]

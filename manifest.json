@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.4",
+  "name": "insaat-autocad-mcp",
+  "display_name": "İnşaat CAD",
+  "version": "1.1.0",
+  "description": "Review drawings, draft floor plans and export construction quantities in English or Turkish.",
+  "author": {"name": "İnşaat CAD"},
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "launch.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--project", "${__dirname}", "--python", "3.13", "${__dirname}/launch.py"],
+      "env": {
+        "INSAAT_WORKSPACE": "${user_config.workspace_dir}",
+        "INSAAT_BACKEND": "${user_config.preferred_backend}",
+        "INSAAT_LANG": "${user_config.language}",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  "user_config": {
+    "workspace_dir": {"type":"directory","title":"Drawings folder / Çizim klasörü","description":"Choose a dedicated project folder for drawings and reports.","required":true},
+    "preferred_backend": {"type":"string","title":"Drawing engine / Çizim motoru","description":"Leave auto for detection. Choices are auto, com, lisp_ipc, accore and ezdxf.","default":"auto","required":true},
+    "language": {"type":"string","title":"Language / Dil","description":"English (en) or Türkçe (tr) for prompts and spreadsheets.","default":"en","required":true}
+  },
+  "compatibility": {"platforms":["win32","darwin","linux"],"runtimes":{"python":">=3.12"}},
+  "tools_generated": true,
+  "prompts_generated": true,
+  "keywords": ["AutoCAD","DXF","construction","metraj"]
+}
