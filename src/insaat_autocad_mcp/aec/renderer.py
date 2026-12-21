@@ -15,7 +15,7 @@ def extents(layout):
     )
 
 
-def render(doc, bbox=None, theme="light", layout="Model", fmt="png"):
+def render(doc, bbox=None, theme="light", layout="Model", fmt="png", dpi=180):
     configure_plotting()
     from ezdxf.addons.drawing import Frontend, RenderContext
     from ezdxf.addons.drawing.config import BackgroundPolicy, Configuration, ImagePolicy
@@ -32,7 +32,7 @@ def render(doc, bbox=None, theme="light", layout="Model", fmt="png"):
         raise ValueError("Expected finite [xmin,ymin,xmax,ymax] with positive size")
     margin = 0 if bbox is not None else max(X - x, Y - y, 1) * 0.045
     paper = "#10263b" if theme == "dark" else "#ffffff"
-    fig = Figure(figsize=(10, 7.5), dpi=180, facecolor=paper)
+    fig = Figure(figsize=(10, 7.5), dpi=dpi, facecolor=paper)
     FigureCanvasAgg(fig)
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_axis_off()
@@ -50,7 +50,7 @@ def render(doc, bbox=None, theme="light", layout="Model", fmt="png"):
     ax.set_ylim(y - margin, Y + margin)
     ax.set_aspect("equal", adjustable="box")
     stream = io.BytesIO()
-    fig.savefig(stream, format=fmt, dpi=180, facecolor=paper)
+    fig.savefig(stream, format=fmt, dpi=dpi, facecolor=paper)
     fig.clear()
     return stream.getvalue(), {
         "extents": limits,

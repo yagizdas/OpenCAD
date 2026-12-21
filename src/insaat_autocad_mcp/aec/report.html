@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CADAIF</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#10263b;--soft:#4d6678;--line:#d3dee5;--ice:#ebf3f8;--green:#086859;--amber:#b45f06;--red:#b3261e;--blue:#144d72}
+body{margin:0;color:var(--ink);background:#f4f7f9;font:15px/1.45 "Segoe UI","Avenir Next",Arial,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
+header{background:var(--ink);color:#fff;padding:16px 24px;display:flex;gap:12px 40px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0;margin-right:auto;overflow-wrap:anywhere}
+.fact{font-size:13px;color:#abe3df}.fact b{display:block;color:#fff;font-size:20px;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+#stage{position:relative;overflow:hidden;background:#fff;min-height:320px;touch-action:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+svg{width:100%;height:100%;display:block}
+.room{fill:var(--blue);fill-opacity:.1;stroke:var(--blue);stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill-opacity .12s}
+.room.check{fill:var(--amber);stroke:var(--amber);fill-opacity:.2}
+.room.quiet{fill-opacity:.03;stroke-opacity:.25}
+.room.added{fill:var(--green);stroke:var(--green);fill-opacity:.3}
+.room.removed{fill:var(--red);stroke:var(--red);fill-opacity:.3}
+.room.changed,.room.renamed{fill:#d98208;stroke:var(--amber);fill-opacity:.32}
+.room:hover{fill-opacity:.35}.room.on{fill-opacity:.55;stroke-width:3}
+#tools{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
+button{font:600 14px inherit;font-family:inherit;color:var(--blue);background:#fff;border:1px solid #a3bdcf;border-radius:6px;padding:8px 13px;cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:focus-visible,tr:focus-visible{outline:3px solid #d7801b;outline-offset:-2px}
+aside{border-left:1px solid var(--line);background:#fff;overflow:auto;padding:18px 0}
+aside h2{font-size:16px;margin:0 20px 10px}
+.note{margin:0 20px 14px;padding:10px 12px;background:#fdf1e0;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--soft);font-weight:600;text-align:right;padding:6px 8px}
+td{padding:10px 8px;border-top:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:20px;white-space:normal;overflow-wrap:anywhere}
+th:last-child,td:last-child{padding-right:20px}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f6fafc}tbody tr.on{background:var(--ice)}
+td small{display:block;color:var(--amber)}
+.up{color:var(--green)}.down{color:var(--red)}
+tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.foot{margin:16px 20px 0;font-size:13px;color:var(--soft)}
+@media(max-width:860px){body{height:auto}main{grid-template-columns:1fr}#stage{height:62vw}aside{border:0}}
+@media print{body{height:auto;background:#fff}main{display:block}#tools{display:none}#stage{height:150mm}header{color:#000;background:none}.fact,.fact b{color:#000}}
+</style></head>
+<body><header><h1 id="title"></h1><div id="facts" style="display:contents"></div></header>
+<main><div id="stage"><svg id="svg" viewBox="0 0 1000 750"><g id="view"></g></svg><div id="tools"></div></div>
+<aside><h2 id="heading"></h2><div id="notes"></div><table><thead id="head"></thead><tbody id="rows"></tbody><tfoot id="total"></tfoot></table><p class="foot" id="foot"></p></aside></main>
+<script>
+const D=@DATA@;
+const tr=D.lang==="tr",t=(e,u)=>tr?u:e,el=id=>document.getElementById(id);
+const num=(v,d=2)=>v.toLocaleString(tr?"tr-TR":"en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const signed=v=>(v>0?"+":v<0?"−":"")+num(Math.abs(v));
+const NS="http://www.w3.org/2000/svg";
+let side="new",chosen=null,box=[0,0,1000,750];
+function make(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+document.documentElement.lang=D.lang;document.title=D.title+" · CADAIF";
+el("title").textContent=D.old?D.oldTitle+" → "+D.title:D.title;
+function fact(v,label){const f=make("div",label,"fact");f.prepend(make("b",v));el("facts").append(f)}
+const checks=D.plan.rooms.filter(r=>r.checks.length).length;
+if(D.old){
+  fact(signed(D.diff.total_delta)+" m²",t("net area change","net alan farkı"));
+  fact(D.diff.changes.length,t("rooms affected","etkilenen oda"));
+  const o=D.diff.openings;
+  fact(o.door.old+" → "+o.door.new,t("doors found","bulunan kapı"));
+  fact(o.window.old+" → "+o.window.new,t("windows found","bulunan pencere"));
+}else{
+  fact(num(D.total)+" m²",t("net area","net alan"));fact(D.plan.rooms.length,t("rooms","oda"));
+  if(D.doors+D.windows)fact(D.doors+" / "+D.windows,t("doors / windows found","bulunan kapı / pencere"));
+  fact(checks,t("to check","kontrol edilecek"));
+}
+const names={added:t("New","Yeni"),removed:t("Removed","Kaldırıldı"),changed:t("Changed","Değişti"),renamed:t("Renamed","Adı değişti")};
+function status(id){if(!D.old)return null;const c=D.diff.changes.find(c=>(side==="new"?c.new_id:c.old_id)===id);return c?c.change:"quiet"}
+function draw(){
+  const v=el("view"),p=side==="old"?D.old:D.plan;v.replaceChildren();
+  const im=document.createElementNS(NS,"image");im.setAttribute("href",p.image);im.setAttribute("width",1000);im.setAttribute("height",750);v.append(im);
+  for(const r of [...p.rooms].sort((a,b)=>b.area-a.area)){
+    const s=document.createElementNS(NS,"path");
+    s.setAttribute("d",r.loops.map(l=>"M"+l.map(q=>q.join(" ")).join("L")+"Z").join(""));s.setAttribute("fill-rule","evenodd");
+    const st=status(r.id);s.setAttribute("class","room "+(st||(r.checks.length?"check":""))+(chosen&&chosen[side]===r.id?" on":""));
+    const tip=document.createElementNS(NS,"title");tip.textContent=r.name+" · "+num(r.area)+" m²";s.append(tip);
+    s.addEventListener("click",()=>{if(!moved)pick(keys().find(k=>k[side]===r.id)||{[side]:r.id},true)});v.append(s);
+  }
+  for(const b of el("tools").querySelectorAll("[data-side]"))b.setAttribute("aria-pressed",b.dataset.side===side);
+}
+let rowKeys=[];const keys=()=>rowKeys;
+function pick(key,scroll){
+  chosen=chosen===key?null:key;
+  if(chosen&&chosen[side]==null)side=side==="new"?"old":"new";
+  draw();
+  [...el("rows").children].forEach((row,i)=>{const on=rowKeys[i]===chosen;row.classList.toggle("on",on);row.setAttribute("aria-selected",on);if(on&&scroll)row.scrollIntoView({block:"nearest"})});
+}
+function addRow(cells,key){
+  const row=make("tr");row.tabIndex=0;row.append(...cells);row.onclick=()=>pick(key);
+  row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(key)}};
+  rowKeys.push(key);el("rows").append(row);
+}
+function headings(list){const r=make("tr");r.append(...list.map(h=>make("th",h)));el("head").append(r)}
+function totals(list){const r=make("tr");r.append(...list.map(h=>make("td",h)));el("total").append(r)}
+for(const w of D.warnings)el("notes").append(make("p",w,"note"));
+if(D.old){
+  el("heading").textContent=t("What changed","Neler değişti");
+  headings([t("Room","Oda"),t("Old","Eski"),t("New","Yeni"),t("Change m²","Fark m²")]);
+  for(const c of D.diff.changes){
+    const n=make("td",c.change==="renamed"||c.old_name!==c.name?c.old_name+" → "+c.name:c.name);n.append(make("small",names[c.change]));
+    addRow([n,make("td",c.old_id==null?"–":num(c.old_area)),make("td",c.new_id==null?"–":num(c.new_area)),make("td",signed(c.delta),c.delta>0?"up":c.delta<0?"down":"")],{old:c.old_id,new:c.new_id});
+  }
+  if(!D.diff.changes.length)el("notes").append(make("p",t("No room changed.","Hiçbir oda değişmedi."),"note"));
+  totals([t("Total","Toplam"),num(D.oldTotal),num(D.total),signed(D.diff.total_delta)]);
+  for(const [k,l] of [["old",t("Old","Eski")],["new",t("New","Yeni")]]){const b=make("button",l);b.dataset.side=k;b.onclick=()=>{side=k;draw()};el("tools").append(b)}
+}else{
+  el("heading").textContent=t("Room areas","Oda alanları");
+  headings([t("Room","Oda"),t("Perimeter m","Çevre m"),t("Area m²","Alan m²")]);
+  for(const r of D.plan.rooms){const n=make("td",r.name);for(const c of r.checks)n.append(make("small",c));addRow([n,make("td",num(r.perimeter)),make("td",num(r.area))],{new:r.id})}
+  totals([t("Total","Toplam"),"",num(D.total)]);
+}
+el("foot").textContent=t("Click a room or a row to find it. Draft measurements: check one known room and the units before using these numbers.","Bulmak için odaya veya satıra tıklayın. Taslak ölçümdür: kullanmadan önce bilinen bir odayı ve birimi kontrol edin.");
+const reset=make("button",t("Whole plan","Tüm plan"));reset.onclick=()=>{box=[0,0,1000,750];zoom()};el("tools").append(reset);
+function zoom(){el("svg").setAttribute("viewBox",box.join(" "))}
+function at(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(el("svg").getScreenCTM().inverse());return[p.x,p.y]}
+const stage=el("stage");
+stage.addEventListener("wheel",e=>{e.preventDefault();const [x,y]=at(e),k=Math.min(1000/box[2]*1,Math.max(40/box[2],Math.exp(e.deltaY*.0015)));box=[x-(x-box[0])*k,y-(y-box[1])*k,box[2]*k,box[3]*k];zoom()},{passive:false});
+let from=null,moved=false;
+el("svg").addEventListener("pointerdown",e=>{from=[e.clientX,e.clientY,...box];moved=false});
+addEventListener("pointermove",e=>{if(!from)return;const s=el("svg").getScreenCTM().a,dx=e.clientX-from[0],dy=e.clientY-from[1];if(Math.hypot(dx,dy)>4)moved=true;if(moved){stage.classList.add("drag");box[0]=from[2]-dx/s;box[1]=from[3]-dy/s;zoom()}});
+addEventListener("pointerup",()=>{from=null;stage.classList.remove("drag")});
+draw();
+</script></body></html>

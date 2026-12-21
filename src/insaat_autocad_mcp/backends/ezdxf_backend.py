@@ -9,9 +9,12 @@ from pathlib import Path
 from uuid import uuid4
 
 import ezdxf
+from ezdxf import recover
 
 from ..security import Workspace
+from . import accore_backend
 from .base import Result
+from .desktop import program_folders, run
 from .entities import entity
 
 
@@ -23,44 +26,72 @@ def oda_executable():
         "/usr/bin/ODAFileConverter",
     ]
     if os.name == "nt":
-        options.extend(
-            sorted(
-                Path(os.environ["ProgramFiles"]).glob(
-                    "ODA*/ODAFileConverter*/ODAFileConverter.exe"
-                ),
-                reverse=True,
+        for folder in program_folders():
+            options.extend(
+                sorted(folder.glob("ODA*/ODAFileConverter*/ODAFileConverter.exe"), reverse=True)
             )
-        )
+            options.append(folder / "ODA/ODAFileConverter/ODAFileConverter.exe")
     return next((str(Path(p).resolve()) for p in options if p and Path(p).is_file()), None)
 
 
-def convert(data, source):
-    exe = oda_executable()
-    if not exe:
-        raise RuntimeError("Install ODA File Converter for DWG exchange or use a DXF copy")
+DWG_HELP = (
+    "Ask the user to save the drawing as DXF in AutoCAD (SAVEAS) into the project folder, "
+    "or to install ODA File Converter. Do not start AutoCAD or another converter yourself."
+)
+
+
+def read_dxf(file):
+    """Repair small structural faults, which are common in exported drawings."""
+    try:
+        return ezdxf.readfile(file)
+    except (ezdxf.DXFStructureError, UnicodeDecodeError):
+        doc, _ = recover.readfile(file)
+        return doc
+
+
+def _oda(exe, data, source):
     target = "dwg" if source == "dxf" else "dxf"
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         root = Path(folder)
         out = root / "result"
         out.mkdir()
         original = root / f"job.{source}"
         original.write_bytes(data)
-        subprocess.run(
-            [exe, str(root), str(out), "ACAD2018", target.upper(), "0", "1", original.name],
-            check=True,
-            timeout=90,
-            cwd=root,
-            capture_output=True,
-        )
+        run([exe, root, out, "ACAD2018", target.upper(), "0", "1", original.name], root, 180)
         result = next((p for p in out.iterdir() if p.suffix.lower() == "." + target), None)
         if not result or not result.stat().st_size:
             raise RuntimeError("ODA returned no converted drawing")
         if target == "dxf":
-            return ezdxf.readfile(result)
+            return read_dxf(result)
         content = result.read_bytes()
         if not content.startswith(b"AC10"):
             raise RuntimeError("ODA returned an invalid DWG")
         return content
+
+
+def convert(data, source):
+    """Try each converter this computer has."""
+    exe = oda_executable()
+    if source == "dxf":
+        if not exe:
+            raise RuntimeError("Saving DWG needs ODA File Converter. Save a DXF copy instead.")
+        return _oda(exe, data, source)
+    if not data.startswith(b"AC10"):
+        raise ValueError(f"This file is not a readable DWG. {DWG_HELP}")
+    console = accore_backend.executable()
+    if not exe and not console:
+        raise RuntimeError(f"This DWG can't be read here without ODA File Converter. {DWG_HELP}")
+    failure = None
+    for attempt in (
+        exe and (lambda: _oda(exe, data, source)),
+        console and (lambda: accore_backend.dwg_to_dxf(data, console)),
+    ):
+        if attempt:
+            try:
+                return attempt()
+            except (OSError, RuntimeError, ezdxf.DXFError, subprocess.SubprocessError) as exc:
+                failure = exc
+    raise RuntimeError(f"This DWG could not be converted. {DWG_HELP}") from failure
 
 
 def dxf_bytes(doc):
@@ -87,6 +118,8 @@ class EzdxfBackend:
         self.checkpoints = OrderedDict()
         self.undo = deque(maxlen=20)
         self.redo = deque(maxlen=20)
+        self.twin = None
+        self.converted = None
 
     def info(self):
         return {
@@ -96,16 +129,44 @@ class EzdxfBackend:
             "undo": len(self.undo),
             "redo": len(self.redo),
             "checkpoints": list(self.checkpoints),
+            **(
+                {
+                    "original": str(self.twin[0]),
+                    "note": "The DWG is unchanged. Edits go to this DXF copy, because saving DWG "
+                    "needs ODA File Converter. Give the user the DXF path.",
+                }
+                if self.twin and self.twin[2] == self.path
+                else {}
+            ),
         }
+
+    def _is_twin(self, file):
+        """True when ``file`` is the DWG whose DXF working copy is already open."""
+        return bool(
+            self.twin
+            and self.doc is not None
+            and self.path == self.twin[2]
+            and self.twin[:2] == (file, _stamp(file))
+        )
 
     def load(self, path):
         file = self.ws.path(path)
-        if file.suffix.lower() == ".dwg":
-            return convert(file.read_bytes(), "dwg")
-        return ezdxf.readfile(file)
+        try:
+            if file.suffix.lower() == ".dwg":
+                # Conversion takes seconds. Keep the last one for the inspect, render, measure cycle.
+                version = _stamp(file)
+                if not self.converted or self.converted[:2] != (file, version):
+                    doc = convert(file.read_bytes(), "dwg")
+                    self.converted = (file, version, self.pack(doc))
+                return self.restore(self.converted[2])
+            return read_dxf(file)
+        except PermissionError as exc:
+            raise RuntimeError(
+                f"{file.name} is locked. Ask the user to save and close it in AutoCAD."
+            ) from exc
 
     def read(self, path=None):
-        if path:
+        if path and not self._is_twin(self.ws.path(path)):
             return self.load(path)
         if self.doc is None:
             raise ValueError("Open or create a drawing first")
@@ -117,11 +178,27 @@ class EzdxfBackend:
         target = self.ws.path(path, write=new) if path else None
         if new and target and target.exists():
             raise FileExistsError("Use open for an existing drawing")
+        if target and not new and self._is_twin(target):
+            return self.info()
         version = _stamp(target)
         doc = ezdxf.new("R2018", units=units, setup=True) if new else self.load(target)
         if new and target:
             self._write(doc, target)
             version = _stamp(target)
+        twin = None
+        if target and not new and target.suffix.lower() == ".dwg" and not oda_executable():
+            # Without ODA every edit of a DWG would fail. Continue in a DXF beside it.
+            copy = next(
+                p
+                for n in range(1, 1000)
+                if not (
+                    p := target.with_name(f"{target.stem}-cadaif{'' if n == 1 else f'-{n}'}.dxf")
+                ).exists()
+            )
+            self._write(doc, copy)
+            twin = (target, version, copy)
+            target, version = copy, _stamp(copy)
+        self.twin = twin
         self.path, self.doc, self.stamp = target, doc, version
         self.undo.clear()
         self.redo.clear()
@@ -129,7 +206,7 @@ class EzdxfBackend:
         return self.info()
 
     def select(self, path):
-        if path and self.path != self.ws.path(path):
+        if path and self.path != self.ws.path(path) and not self._is_twin(self.ws.path(path)):
             self.activate(path)
         return self.read()
 
@@ -152,8 +229,12 @@ class EzdxfBackend:
         return backup
 
     def snapshot(self):
+        return self.pack(self.read())
+
+    @staticmethod
+    def pack(doc):
         stream = io.StringIO()
-        self.read().write(stream)
+        doc.write(stream)
         return zlib.compress(stream.getvalue().encode("utf-8", "surrogatepass"), 1)
 
     @staticmethod

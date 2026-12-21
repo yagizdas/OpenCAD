@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "insaat-autocad-mcp"
-version = "1.4.0"
+version = "1.5.0"
 description = "Local drawing, review and quantity tools for construction teams"
 requires-python = ">=3.12"
 dependencies = [
@@ -25,7 +25,7 @@ packages = ["src/insaat_autocad_mcp"]
 include = ["src", "build_backend.py", "pyproject.toml", "README.md"]
 
 [tool.setuptools.package-data]
-insaat_autocad_mcp = ["lisp/*.lsp", "*.html", "*.txt"]
+insaat_autocad_mcp = ["lisp/*.lsp", "*.html", "*.txt", "aec/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

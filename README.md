@@ -22,12 +22,16 @@ CADAIF gives Claude, and ChatGPT in beta, a set of local CAD tools. Describe the
 
 ## What you can do
 
-- **Take off quantities.** Turn a drawing into an Excel schedule of areas, lengths and block counts.
-- **Draft floor plans.** Describe rooms, walls, doors and windows in millimetres.
+- **Measure rooms you can check.** Get room areas in Excel, plus a clickable plan that shows where every number comes from. If nobody drew room outlines, CADAIF finds rooms from the walls and flags anything it had to guess.
+- **See what a revision changed.** Compare two drawings room by room, with the changes coloured on the plan.
+- **Send a drawing in chat.** Attach or name a DXF, DWG or PDF, and CADAIF copies it into your project.
+- **Draft floor plans.** Describe the rooms or attach a sketch with sizes. The AI draws it, checks its own work and delivers a DXF.
 - **Check drawings.** Flag common drafting problems before a drawing goes out.
 - **Tidy layers.** Apply AIA, Turkish (`TR_INSAAT`) or compact ISO 13567 presets, with a preview first.
-- **Review revisions.** Read PDF redlines and compare two PDF pages or two drawings.
+- **Review PDFs.** Read redlines and compare two pages.
 - **Edit in your CAD.** On Windows, make live edits in AutoCAD, Civil 3D, ZWCAD or GstarCAD.
+
+![Revision report: changed rooms are coloured on the plan and listed with old and new areas](docs/revision-report.png)
 
 Try asking:
 
@@ -35,7 +39,9 @@ Try asking:
 
 > Check this drawing for problems and show me where they are.
 
-> Compare page 1 of these two PDFs and list what changed.
+> Compare plan-R0.dxf with plan-R1.dxf and make a revision report.
+
+> Turn this sketch into a DXF. Ask me about any missing sizes first.
 
 ## Get started
 
@@ -70,7 +76,8 @@ All downloads are on the [releases page](https://github.com/yagizdas/OpenCAD/rel
 | What you want to do | What you need |
 | --- | --- |
 | Open, edit, draw, check and export DXF | Windows or Mac. No CAD software. |
-| Work with DWG files | [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) |
+| Read DWG files | [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter), or AutoCAD installed on Windows. Saving as DXF first is the most dependable. Without ODA, edits go to a DXF copy next to the DWG. |
+| Save DWG files | ODA File Converter |
 | Live edits in an open drawing | Windows with AutoCAD, Civil 3D, ZWCAD or GstarCAD |
 | Live lines and circles in AutoCAD LT | AutoCAD LT 2024 or later, with the optional plug-in |
 | Review PDFs | Nothing extra. Scanned pages are shown as images, without text recognition. |
@@ -78,6 +85,7 @@ All downloads are on the [releases page](https://github.com/yagizdas/OpenCAD/rel
 ## Your files and privacy
 
 - The tools run on your computer and need no API key. **What they return to Claude or ChatGPT, including drawing content and previews, is sent to that service.** Follow your company's policy for confidential projects.
+- CADAIF edits files only in your project folder. When you name a drawing, it can also look for that DXF, DWG or PDF by file name in Downloads, Desktop, Documents and ChatGPT's attachments, and copy it in. The original stays as it is.
 - Choose a dedicated project folder, not your whole home folder.
 - **Edits save immediately.** Replaced drawings are backed up in `.cad_backups`, but keep your originals somewhere else.
 - The Windows app and the extension are **unsigned**, so your computer may warn you or your office may block them.
@@ -85,7 +93,7 @@ All downloads are on the [releases page](https://github.com/yagizdas/OpenCAD/rel
 
 ## For developers
 
-The server is written in Python on the official MCP SDK, with ezdxf, Matplotlib, Pillow, openpyxl and PyMuPDF. It offers 12 tools and 4 starter prompts. See the [architecture notes](docs/ARCHITECTURE.md).
+The server is written in Python on the official MCP SDK, with ezdxf, Matplotlib, Pillow, openpyxl and PyMuPDF. It offers 12 tools and 6 starter prompts. See the [architecture notes](docs/ARCHITECTURE.md).
 
 Development uses Python 3.13:
 

@@ -11,7 +11,7 @@ Start with cad_status. Use files inside the selected project. Open the named fil
 Read insaat://guide/operations and insaat://guide/villa. Use aec_plan_builder with a new filename. Axes and widths are in mm. Check the clear floor area, swing direction, window position and wall junctions. For edits, use save_copy, open the copy, checkpoint_create and note its ID. Use entity_action or cad_script_exec with the smallest reviewed batch. File edits auto-save. If a batch fails in live CAD, inspect the screen before retrying and use the CAD Undo group when necessary.
 
 ## Quantity takeoff / Metraj
-Use aec_takeoff to check rows first. Distinguish wall faces from centerline lengths. Never combine hatch and boundary totals or use schematic lengths for purchasing. Compare a room with a known dimension and check block attributes. Export a fresh Takeoffs file ending in .xlsx or .csv. Use tr for Turkish headers. Report exclusions and flag scale uncertainty.
+Use aec_takeoff to check rows and rooms first. Report every room listed with checks. Offer an .html output, and use compare_to for revisions. Distinguish wall faces from centerline lengths. Never combine hatch and boundary totals or use schematic lengths for purchasing. Compare a room with a known dimension and check block attributes. Export a fresh Takeoffs file ending in .xlsx or .csv. Use tr for Turkish headers. Report exclusions and flag scale uncertainty.
 
 ## Layers and sheets
 Run layer_standard audit then remap with dry_run true on the working copy. Review unmapped and locked layers. After approval apply the same mapping with dry_run false. Check layer counts and dimensions. For a sheet index or title revisions use catalog_search. Review the proposed operations before applying a title change.

@@ -16,7 +16,7 @@ def test_staged_core_console(router, tmp_path, monkeypatch):
     assert "entmake" in script(OPS)
 
     def run(args, **kw):
-        assert args[1::2] == ["/i", "/s"] and kw["check"]
+        assert args[1::2] == ["/i", "/s"] and "timeout" in kw
         assert Path(args[2]) != path and path.name not in Path(args[4]).read_text()
         Path(args[2]).write_bytes(b"AC1032-changed")
         (kw["cwd"] / "complete.ok").touch()
@@ -119,3 +119,93 @@ def test_router_priority(router, monkeypatch, tmp_path):
     assert router.choose(target).name == "ezdxf"
     with pytest.raises(ValueError, match="unavailable"):
         router.choose(target, "com")
+
+
+def test_dwg_reads_through_installed_autocad(tmp_path, monkeypatch):
+    import subprocess
+
+    import ezdxf
+    import pytest
+
+    from insaat_autocad_mcp.backends import accore_backend, ezdxf_backend
+    from insaat_autocad_mcp.backends.ezdxf_backend import EzdxfBackend
+    from insaat_autocad_mcp.config import Config
+    from insaat_autocad_mcp.security import Workspace
+
+    drawing = tmp_path / "plan.dwg"
+    drawing.write_bytes(b"AC1032 original")
+    monkeypatch.setattr(ezdxf_backend, "oda_executable", lambda: None)
+    monkeypatch.setattr(accore_backend, "executable", lambda: "console.exe")
+    works = True
+
+    def console(args, cwd, **kwargs):
+        assert args[0] == "console.exe" and kwargs["stdin"] == subprocess.DEVNULL
+        assert (cwd / "job.dwg").read_bytes() == b"AC1032 original"
+        assert "DXFOUT" in (cwd / "job.scr").read_text()
+        if works:
+            doc = ezdxf.new("R2018")
+            doc.modelspace().add_line((0, 0), (5, 0))
+            doc.saveas(cwd / "converted.dxf")
+
+    monkeypatch.setattr("subprocess.run", console)
+    engine = EzdxfBackend(Workspace(Config((tmp_path.resolve(),))))
+    assert len(engine.load("plan.dwg").modelspace()) == 1
+    assert drawing.read_bytes() == b"AC1032 original"
+    works = False
+    engine.converted = None
+    with pytest.raises(RuntimeError, match="save the drawing as DXF"):
+        engine.load("plan.dwg")
+
+
+def test_dwg_edits_continue_in_a_dxf_copy(tmp_path, monkeypatch):
+    import ezdxf
+
+    from insaat_autocad_mcp.backends import ezdxf_backend
+    from insaat_autocad_mcp.backends.ezdxf_backend import EzdxfBackend
+    from insaat_autocad_mcp.config import Config
+    from insaat_autocad_mcp.security import Workspace
+
+    drawing = tmp_path / "plan.dwg"
+    drawing.write_bytes(b"AC1032 original")
+    calls = []
+
+    def convert(data, source):
+        calls.append(source)
+        return ezdxf.new("R2018", units=4)
+
+    monkeypatch.setattr(ezdxf_backend, "oda_executable", lambda: None)
+    monkeypatch.setattr(ezdxf_backend, "convert", convert)
+    engine = EzdxfBackend(Workspace(Config((tmp_path.resolve(),))))
+    engine.load("plan.dwg")
+    info = engine.activate("plan.dwg")
+    assert info["path"].endswith("plan-cadaif.dxf") and info["original"].endswith("plan.dwg")
+    engine.execute("plan.dwg", OPS)
+    engine.execute("plan.dwg", OPS)
+    # Naming the DWG again shows the edits, and does not start over.
+    assert len(engine.read("plan.dwg").modelspace()) == 4
+    assert engine.activate("plan.dwg")["entities"] == 4 and calls == ["dwg"]
+    assert len(ezdxf.readfile(tmp_path / "plan-cadaif.dxf").modelspace()) == 4
+    assert drawing.read_bytes() == b"AC1032 original"
+    assert len(list(tmp_path.glob("*.dxf"))) == 1
+
+
+def test_missing_windows_variables_do_not_hide_cad_programs(monkeypatch):
+    from insaat_autocad_mcp.backends import desktop
+
+    for name in ("PROGRAMFILES", "ProgramFiles", "PROGRAMW6432", "PROGRAMFILES(X86)"):
+        monkeypatch.delenv(name, raising=False)
+    assert desktop.program_folders() == [Path(r"C:\Program Files")]
+
+
+def test_slightly_damaged_dxf_opens(tmp_path):
+    import ezdxf
+
+    from insaat_autocad_mcp.backends.ezdxf_backend import read_dxf
+
+    doc = ezdxf.new()
+    doc.modelspace().add_line((0, 0), (1, 0))
+    file = tmp_path / "damaged.dxf"
+    doc.saveas(file)
+    text = file.read_text()
+    file.write_text(text.replace("  0\nEOF\n", ""))
+    assert len(read_dxf(file).modelspace()) == 1

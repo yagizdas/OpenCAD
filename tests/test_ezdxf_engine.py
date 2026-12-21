@@ -103,7 +103,7 @@ def test_oda_isolated_exchange(engine, monkeypatch):
 
     def converter(args, **kw):
         calls.append(args[4])
-        assert kw["check"] and args[-1] in ("job.dxf", "job.dwg")
+        assert "timeout" in kw and args[-1] in ("job.dxf", "job.dwg")
         assert Path(args[1]) != engine.path.parent
         target = Path(args[2])
         if args[4] == "DWG":
@@ -112,7 +112,7 @@ def test_oda_isolated_exchange(engine, monkeypatch):
             ezdxf.new().saveas(target / "job.dxf")
 
     monkeypatch.setattr(ezdxf_backend, "oda_executable", lambda: "converter")
-    monkeypatch.setattr(ezdxf_backend.subprocess, "run", converter)
+    monkeypatch.setattr("subprocess.run", converter)
     engine.save("converted.dwg", copy=True)
     assert engine.load("converted.dwg").dxfversion
     assert calls == ["DWG", "DXF"]

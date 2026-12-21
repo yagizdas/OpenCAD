@@ -73,7 +73,7 @@ class Workspace:
     def publish(self, target: Path, data: bytes, *, drawing=False):
         """Reports are create-only. Drawing replacement requires a durable prior copy."""
         target = self.path(
-            target, DRAWINGS if drawing else (".xlsx", ".csv", ".png", ".pdf"), write=True
+            target, DRAWINGS if drawing else (".xlsx", ".csv", ".png", ".pdf", ".html"), write=True
         )
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.resolve() != target:

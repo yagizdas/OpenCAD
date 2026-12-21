@@ -1,9 +1,11 @@
 import os
-import subprocess
 import tempfile
 from pathlib import Path
 
+import ezdxf
+
 from .base import Result
+from .desktop import program_folders, run
 
 
 def executable():
@@ -11,8 +13,31 @@ def executable():
     if configured and Path(configured).is_file():
         return Path(configured).resolve()
     if os.name == "nt":
-        candidates = Path(os.environ["ProgramFiles"]).glob("Autodesk/AutoCAD */accoreconsole.exe")
-        return next(iter(sorted(candidates, reverse=True)), None)
+        for folder in program_folders():
+            candidates = sorted(folder.glob("Autodesk/AutoCAD */accoreconsole.exe"), reverse=True)
+            if candidates:
+                return candidates[0]
+    return None
+
+
+DXF_SCRIPT = """(command "_.DXFOUT" (strcat (getvar "DWGPREFIX") "converted.dxf") "16")
+_.QUIT
+_Y
+"""
+
+
+def dwg_to_dxf(data, exe):
+    """Convert a private copy with the installed AutoCAD. The original is never opened."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        root = Path(folder).resolve()
+        work, scr, out = root / "job.dwg", root / "job.scr", root / "converted.dxf"
+        work.write_bytes(data)
+        scr.write_text(DXF_SCRIPT, encoding="ascii")
+        run([exe, "/i", work, "/s", scr], root, 180)
+        # The exit code varies between releases. A complete, readable DXF is the evidence.
+        if not out.is_file() or not out.read_bytes()[-64:].strip().endswith(b"EOF"):
+            raise RuntimeError("AutoCAD returned no converted drawing")
+        return ezdxf.readfile(out)
 
 
 def script(operations):
@@ -59,13 +84,9 @@ class AccoreBackend:
             scr = root / "job.scr"
             work.write_bytes(original)
             scr.write_text(script(operations), encoding="ascii")
-            subprocess.run(
-                [str(self.exe), "/i", str(work), "/s", str(scr)],
-                cwd=root,
-                capture_output=True,
-                timeout=120,
-                check=True,
-            )
+            done = run([self.exe, "/i", work, "/s", scr], root, 120)
+            if done.returncode:
+                raise RuntimeError("Core Console reported an error. The original is unchanged.")
             data = work.read_bytes()
             if (
                 not (root / "complete.ok").exists()

@@ -30,6 +30,13 @@ Extract the entire ZIP and open QuickStart-Dashboard.html. Choose one installati
 - **Claude Code** · Run Setup-Windows.bat or Setup-Mac.command. Select a location for My-CAD-Workspace. Open that project in Claude Code and approve the connection. On Mac, install Python 3 if prompted.
 - **Türkçe** · ZIP dosyasını tamamen açın. QuickStart-Dashboard.html içinde Türkçe’yi seçin. Mac’te Claude Desktop için cadaif.mcpb dosyasını kurup Sample-Workspace klasörünü, auto ve tr seçeneklerini seçin. Claude Code için sisteminize uygun Setup dosyasını çalıştırın. Oluşan My-CAD-Workspace klasörünü Claude Code’da açıp bağlantıyı onaylayın.
 
+## New in 1.5 · 1.5 ile gelenler
+
+- **Drawings in chat** · Attach or name a DXF, DWG or PDF. CADAIF looks for that file name in Downloads, Desktop, Documents and ChatGPT attachments, then copies it into Drawings.
+- **Clickable report** · Ask for an .html takeoff, or compare an old and a new drawing. Rooms marked for checking need a person to look at them.
+- **Sohbetten çizim** · DXF, DWG veya PDF ekleyin ya da adını yazın. CADAIF dosyayı İndirilenler, Masaüstü, Belgeler ve ChatGPT eklerinde adıyla arar, Drawings klasörüne kopyalar.
+- **Tıklanabilir rapor** · .html metraj isteyin veya eski ve yeni çizimi karşılaştırın. Kontrol işareti olan odalara bir kişi bakmalıdır.
+
 ## Office notes
 
 The Windows app and extension are unsigned. Use a trusted copy. If your office blocks them, ask your administrator to review them. Local tools need no API key. Follow your team's policy for confidential files. Share the original Windows app with colleagues. The extension created by the app contains a private project path.

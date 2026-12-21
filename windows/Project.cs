@@ -254,6 +254,9 @@ namespace Insaat {
             bool tr = Language == "tr";
             string intro = tr ? "CADAIF ile " + path + " dosyasını incele. " :
                 "Use CADAIF to inspect " + path + ". ";
+            if (path.EndsWith(".dwg")) intro += tr ?
+                "Yalnızca CADAIF araçlarını kullan. DWG açılamazsa başka yol deneme, benden DXF iste. " :
+                "Use only CADAIF tools. If the DWG can't be opened, don't try another way. Ask me for a DXF. ";
             if (task == "pdf") return intro + (tr ?
                 "İlk sayfayı göster. Revizyonları ve işaretli notları listele. Dosyayı değiştirme." :
                 "Show page 1 and list revision notes and markups. Leave the file unchanged.");
@@ -261,8 +264,8 @@ namespace Insaat {
                 "Planı göster. Birimleri, açık mahal sınırlarını, çift çizgileri ve ölçüleri kontrol et. Dosyayı değiştirme." :
                 "Show the plan. Check units, open room boundaries, duplicate lines and dimensions. Leave the file unchanged.");
             return intro + (tr ?
-                "Çizim birimlerini kontrol et. Kapalı mahal sayısını ve toplam net alanı m² olarak ver. Planı göster ve metrajı Takeoffs klasöründe yeni bir Excel dosyasına aktar. Tarama alanlarını ayrı tut. Çizimi değiştirme." :
-                "Check units. Count the closed room boundaries and report total net area in m². Show the plan and export quantities to a new Excel file under Takeoffs. Keep hatch areas separate. Leave the drawing unchanged.");
+                "Çizim birimlerini kontrol et. Kapalı mahal sayısını ve toplam net alanı m² olarak ver. Planı göster ve metrajı Takeoffs klasöründe yeni bir Excel dosyasına ve tıklanabilir .html raporuna aktar. Tarama alanlarını ayrı tut. Çizimi değiştirme." :
+                "Check units. Count the closed room boundaries and report total net area in m². Show the plan and export quantities to a new Excel file and a clickable .html report under Takeoffs. Keep hatch areas separate. Leave the drawing unchanged.");
         }
     }
 }

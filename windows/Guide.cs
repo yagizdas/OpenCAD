@@ -47,8 +47,8 @@ namespace Insaat {
                 Add("bold",T("New drawing folder","Yeni çizim klasörü"),394,258,290,29);
                 Add("link",T("Change folder","Klasörü değiştir"),691,250,173,42,"pick");
                 Right("path",PathText,297,44);
-                Right("small",T("Your AI app can read and edit files here. Keep originals elsewhere. First setup needs internet access.",
-                    "Yapay zekâ uygulamanız bu klasördeki dosyaları okuyup düzenleyebilir. Asıllarını ayrı tutun. İlk kurulumda internet gerekir."),352,64);
+                Right("small",T("Your AI app can edit files here, and copy drawings you name from Downloads, Desktop or Documents. Setup needs internet.",
+                    "Yapay zekâ buradaki dosyaları düzenler, adını verdiğiniz çizimleri İndirilenler, Masaüstü ve Belgeler’den kopyalar. Kurulumda internet gerekir."),352,64);
                 Add("primary",T("Set up with Claude","Claude ile kur"),394,438,229,52,"prepare");
                 Add("secondary",T("ChatGPT (beta)","ChatGPT (beta)"),635,438,229,52,"prepareGpt");
                 Add("link",T("Get Claude Desktop","Claude Desktop’ı indir"),394,499,229,44,"download");
@@ -136,7 +136,7 @@ namespace Insaat {
                 Right("title",T("You’re all set","Her şey hazır"),222,50);
                 Right("body",T(Ai+" is connected. You can now ask it to work on your projects.",
                     Ai+" bağlandı. Artık projeleriniz üzerinde çalışmasını isteyebilirsiniz."),276,60);
-                Right("small",T("Keep the drawings you want to use in this folder","Kullanmak istediğiniz çizimleri bu klasörde tutun"),350,28);
+                Right("small",T("Attach a drawing in chat, or keep it in this folder","Çizimi sohbete ekleyin veya bu klasöre koyun"),350,28);
                 Right("path",PathText,382,44);
                 Add("primary",T("Open project folder","Proje klasörünü aç"),394,446,229,49,"folder");
                 Add("secondary",T("Add a drawing or PDF","Çizim veya PDF ekle"),635,446,229,49,"import");
@@ -196,8 +196,8 @@ namespace Insaat {
                 if (Verified) Add("link",T("Back","Geri"),690,461,174,42,"back");
                 else Add("link",sample?T("Sample Excel","Örnek Excel"):T("Back to sample","Örneğe dön"),
                     690,461,174,42,sample?"book":"sample");
-                Right("small",T("Confirm drawing units before ordering materials. DWG file conversion requires ODA File Converter.",
-                    "Sipariş vermeden önce çizim birimlerini doğrulayın. DWG dönüşümü için ODA File Converter gerekir."),508,58);
+                Right("small",T("Confirm drawing units before ordering materials. DWG files need ODA File Converter or AutoCAD. DXF is safest.",
+                    "Sipariş vermeden önce çizim birimlerini doğrulayın. DWG için ODA File Converter veya AutoCAD gerekir. En güvenlisi DXF."),508,58);
             }
             return items;
         }

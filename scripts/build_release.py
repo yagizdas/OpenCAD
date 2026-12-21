@@ -63,7 +63,7 @@ async def verify_entry_point(bundle, folder):
     async with Client(transport, read_timeout_seconds=30) as client:
         if (
             len((await client.list_tools()).tools) != 12
-            or len((await client.list_prompts()).prompts) != 4
+            or len((await client.list_prompts()).prompts) != 6
         ):
             raise RuntimeError("Bundled server registration failed")
         for name, args in [
@@ -113,6 +113,7 @@ def main():
                 "build_backend.py",
                 "src/insaat_autocad_mcp/lisp/mcp_dispatch.lsp",
                 "src/insaat_autocad_mcp/dashboard.html",
+                "src/insaat_autocad_mcp/aec/report.html",
                 "src/insaat_autocad_mcp/NOTICE-U-C4N.txt",
             ):
                 archive.getinfo(file)

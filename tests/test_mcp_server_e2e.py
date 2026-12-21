@@ -42,6 +42,8 @@ async def test_stdio(tmp_path):
             "clean_drawing_layers",
             "draft_floor_plan",
             "audit_and_critique",
+            "sketch_to_plan",
+            "compare_revisions",
         }
         assert "birimleri" in (await client.get_prompt("takeoff_to_excel")).messages[0].content.text
         assert len((await client.list_resources()).resources) == 2
@@ -75,6 +77,9 @@ async def test_stdio(tmp_path):
         assert (tmp_path / "view.png").exists()
         assert (await call("aec_takeoff", output="out/jobs.xlsx"))["boundary_area"] == 83.6
         assert load_workbook(tmp_path / "out/jobs.xlsx").active["B1"].value == "Katman"
+        measured = await call("aec_takeoff", output="out/plan.html")
+        assert measured["room_total_m2"] == 83.6 and "points" not in measured["rooms"][0]
+        assert "Salon" in (tmp_path / "out/plan.html").read_text(encoding="utf-8")
         await call("layer_standard", action="remap", preset="AIA", dry_run=False)
         assert "A-WALL" in ezdxf.readfile(path).layers
         recipe = await call(
@@ -92,6 +97,11 @@ async def test_stdio(tmp_path):
             "pdf_redline_ingest", path="villa.dxf", compare_to="rev2.dxf", action="drawing_diff"
         )
         assert delta["added"] == delta["removed"] == 0
+        changed = await call(
+            "aec_takeoff", path="rev2.dxf", compare_to="villa.dxf", output="out/diff.html"
+        )
+        assert changed["revision"]["changes"] == []
+        assert (await call("drawing_manage", action="import", path="villa.dxf"))["copied"] is False
         for name, args in [
             ("cad_script_exec", {"lisp": "(startapp)"}),
             ("drawing_render", {"output": "../escape.png"}),

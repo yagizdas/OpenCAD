@@ -125,6 +125,39 @@ def takeoff(doc, system="metric"):
     }
 
 
+def _room_sheet(wb, rooms, tr):
+    sheet = wb.create_sheet("Odalar" if tr else "Rooms")
+    sheet.freeze_panes = "A2"
+    sheet.sheet_view.showGridLines = False
+    sheet.append(
+        ["No", "Oda", "Alan (m²)", "Çevre (m)", "Kontrol"]
+        if tr
+        else ["No", "Room", "Area (m²)", "Perimeter (m)", "Check"]
+    )
+    for room in rooms:
+        name = room["name"]
+        if name.lstrip().startswith(("=", "+", "-", "@")):
+            name = "'" + name
+        sheet.append([room["id"], name, room["area"], room["perimeter"], ". ".join(room["checks"])])
+    n = sheet.max_row
+    sheet.append(["", "Toplam" if tr else "Total", f"=SUM(C2:C{n})", f"=SUM(D2:D{n})", ""])
+    for row in sheet.iter_rows():
+        edge = row[0].row in (1, n + 1)
+        for cell in row:
+            cell.font = Font(
+                name="Calibri", size=11, bold=edge, color="FFFFFF" if cell.row == 1 else "113348"
+            )
+            cell.alignment = Alignment(vertical="center", wrap_text=cell.column == 5)
+            if cell.row == 1:
+                cell.fill = PatternFill("solid", fgColor="133C59")
+            elif row[4].value:
+                cell.fill = PatternFill("solid", fgColor="FDF1E0")
+            if cell.column in (3, 4):
+                cell.number_format = "#,##0.00"
+    for column, width in zip("ABCDE", (7, 30, 14, 15, 55)):
+        sheet.column_dimensions[column].width = width
+
+
 def export(report, suffix=".xlsx", lang="en"):
     tr = lang == "tr"
     u = report["unit"]
@@ -198,6 +231,8 @@ def export(report, suffix=".xlsx", lang="en"):
             65, max(14, max(len(str(v)) for v in vals) + 6)
         )
     sheet.print_title_rows = "1:1"
+    if report.get("rooms"):
+        _room_sheet(wb, report["rooms"], tr)
     output = io.BytesIO()
     wb.save(output)
     return output.getvalue()
