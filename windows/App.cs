@@ -2,13 +2,14 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("İnşaat CAD")]
+[assembly: System.Reflection.AssemblyTitle("CADAIF")]
 [assembly: System.Reflection.AssemblyDescription("Drawing review and quantity takeoffs for Claude Desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
 
 namespace Insaat {
     sealed class App : Form {
@@ -30,12 +31,12 @@ namespace Insaat {
             try { Application.Run(new App()); }
             catch (Exception ex) {
                 MessageBox.Show("Could not start. Check your Documents folder.\nBelgeler klasörünü kontrol edin.\n\n" + ex.Message,
-                    "İnşaat CAD",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                    "CADAIF",MessageBoxButtons.OK,MessageBoxIcon.Warning);
             }
         }
 
         App() {
-            Text="İnşaat CAD";
+            Text="CADAIF";
             Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             AutoScaleMode=AutoScaleMode.None;
             FormBorderStyle=FormBorderStyle.FixedSingle;
@@ -61,10 +62,10 @@ namespace Insaat {
                 if (current!=null && !guide.Verified && current.Verified()) {
                     guide.Verified=true;
                     poll.Stop();
-                    ShowPage("work");
+                    ShowPage("done");
                 }
             };
-            ShowPage(current==null?"start":guide.Verified?"work":"install");
+            ShowPage(current==null?"start":guide.Verified?"done":"install");
         }
 
         void UseSample() {
@@ -92,6 +93,11 @@ namespace Insaat {
                     var image=picture.Image;
                     picture.Disposed+=(s,e)=>image.Dispose();
                     control=picture;
+                } else if (style=="tick") {
+                    var picture=new PictureBox { BackColor=Color.White, Image=Tick(item.W) };
+                    var image=picture.Image;
+                    picture.Disposed+=(s,e)=>image.Dispose();
+                    control=picture;
                 } else {
                     float size=style=="title"?29:style=="measure"?23:style=="brand"?22:style=="body"?17:
                         style=="small"||style=="tag"||style=="status"||style=="path"?14:15;
@@ -112,6 +118,7 @@ namespace Insaat {
                     } else {
                         var label=new Label {TextAlign=ContentAlignment.MiddleLeft, UseMnemonic=false, AutoEllipsis=true,
                             BackColor=left?ink:Color.White,ForeColor=left?Color.White:ink};
+                        if (view=="done" && !left) label.TextAlign=ContentAlignment.MiddleCenter;
                         if (style=="tag"||style=="status") label.ForeColor=green;
                         if (style=="small") label.ForeColor=Color.FromArgb(67,94,112);
                         if (style=="muted"||style=="caption") label.ForeColor=Color.FromArgb(171,227,223);
@@ -131,6 +138,20 @@ namespace Insaat {
             }
             if (current!=null && !guide.Verified && next!="lt" && next!="start") poll.Start();
             ResumeLayout();
+        }
+
+        Bitmap Tick(int size) {
+            var image=new Bitmap(size,size);
+            using (var g=Graphics.FromImage(image))
+            using (var fill=new SolidBrush(green))
+            using (var pen=new Pen(Color.White,size*.09f)) {
+                g.SmoothingMode=SmoothingMode.AntiAlias;
+                pen.StartCap=pen.EndCap=LineCap.Round;
+                pen.LineJoin=LineJoin.Round;
+                g.FillEllipse(fill,1,1,size-3,size-3);
+                g.DrawLines(pen,new[] {new PointF(size*.28f,size*.52f),new PointF(size*.44f,size*.67f),new PointF(size*.73f,size*.35f)});
+            }
+            return image;
         }
 
         static void Open(string path) {
@@ -205,7 +226,7 @@ namespace Insaat {
                         ShowPage("help"); break;
                     case "showInstaller": Open(Path.GetDirectoryName(current.Extension(storage))); break;
                     case "help": ShowPage("help"); break;
-                    case "back": ShowPage(guide.Verified?"work":"install"); break;
+                    case "back": ShowPage(guide.Verified?"done":"install"); break;
                     case "download": Open("https://claude.com/download"); break;
                     case "folder": Open(current.Folder); break;
                     case "results": Open(Path.Combine(current.Folder,"Takeoffs")); break;

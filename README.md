@@ -1,23 +1,24 @@
-<p align="center"><img src="icon.png" width="96" alt="İnşaat CAD icon"></p>
+<p align="center"><img src="icon.png" width="96" alt="CADAIF icon"></p>
 
-<h1 align="center">İnşaat CAD</h1>
+<h1 align="center">CADAIF</h1>
 
 <p align="center">
   Ask Claude to draft, check and measure your CAD drawings.<br>
-  For architecture and construction teams, in English and Turkish.
+  For architecture and construction teams, in English and Turkish.<br>
+  <sub>CAD + AI. Say it like <i>kadayıf</i>, the Turkish dessert.</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/yagizdas/OpenCAD/releases/latest/download/Insaat-CAD-Windows.exe"><b>Download for Windows</b></a>
+  <a href="https://github.com/yagizdas/OpenCAD/releases/latest/download/CADAIF-Windows.exe"><b>Download for Windows</b></a>
   ·
   <a href="https://github.com/yagizdas/OpenCAD/releases/latest/download/Friend-Starter-Pack.zip">Mac and Claude Code</a>
   ·
   <a href="installers/HOW_TO_USE.md">Guide / Kılavuz</a>
 </p>
 
-![A four-room villa plan drawn with İnşaat CAD, with room areas, doors, windows and grid lines](docs/sample-plan.png)
+![A four-room villa plan drawn with CADAIF, with room areas, doors, windows and grid lines](docs/sample-plan.png)
 
-İnşaat CAD gives Claude a set of local CAD tools. Describe the job in plain language and get drawings, previews and Excel quantity sheets in your project folder. You can work with DXF files without owning AutoCAD.
+CADAIF gives Claude a set of local CAD tools. Describe the job in plain language and get drawings, previews and Excel quantity sheets in your project folder. You can work with DXF files without owning AutoCAD.
 
 ## What you can do
 
@@ -40,9 +41,11 @@ Try asking:
 
 ### Windows with Claude Desktop
 
-1. Download [Insaat-CAD-Windows.exe](https://github.com/yagizdas/OpenCAD/releases/latest/download/Insaat-CAD-Windows.exe) and open it.
+1. Download [CADAIF-Windows.exe](https://github.com/yagizdas/OpenCAD/releases/latest/download/CADAIF-Windows.exe) and open it.
 2. Choose English or Türkçe, click **Set up with Claude** and approve the extension in Claude Desktop.
-3. Click **Copy Excel request** and paste it into Claude. The included sample villa totals **83.60 m²**.
+3. When you see the green tick, you’re done. Close the app and ask Claude to work on your projects.
+
+Your drawings live in the project folder, `Documents\CADAIF` by default. After setup you only need Claude Desktop open.
 
 You need .NET Framework 4.7.2 or later, a Claude Desktop account and an internet connection for the first setup.
 

@@ -27,7 +27,7 @@ namespace Insaat {
         public List<Item> Page(string view) {
             items.Clear();
             Add("logo","",25,28,44,44);
-            Add("brand","İnşaat CAD",78,25,244,48);
+            Add("brand","CADAIF",78,25,244,48);
             Add("plan",Lang,7,112,340,255);
             Add("caption",T("Garden Villa  /  A-101","Bahçe Evi  /  A-101"),29,388,303,30);
             Add("measure",T("4 rooms    ·    83.60 m²","4 oda    ·    83,60 m²"),29,420,310,36);
@@ -51,8 +51,8 @@ namespace Insaat {
             } else if (view == "install") {
                 Right("tag",T("Drawing folder prepared","Çizim klasörü hazır"),29,36);
                 Right("title",T("Finish in Claude","Claude’da tamamlayın"),86,58);
-                Right("body",T("Choose Install in Claude Desktop and approve İnşaat CAD. Keep this window open while Claude prepares the tools.",
-                    "Claude Desktop’ta Yükle’yi seçip İnşaat CAD’e izin verin. Claude araçları hazırlarken bu pencereyi açık bırakın."),154,88);
+                Right("body",T("Choose Install in Claude Desktop and approve CADAIF. Keep this window open while Claude prepares the tools.",
+                    "Claude Desktop’ta Yükle’yi seçip CADAIF’a izin verin. Claude araçları hazırlarken bu pencereyi açık bırakın."),154,88);
                 Right("path",T("Waiting for Claude to find the drawing tools…",
                     "Claude’un çizim araçlarını bulması bekleniyor…"),256,47);
                 Right("primary",T("Open the extension again","Uzantıyı tekrar aç"),334,49,"extension");
@@ -60,6 +60,18 @@ namespace Insaat {
                 Right("link",T("Already installed? Try the sample","Zaten kurulu mu? Örneği deneyin"),452,40,"work");
                 Right("small",T("If this takes a while, start a new chat in Claude. Reopen this app any time to work with your own drawings.",
                     "Uzun sürerse Claude’da yeni bir sohbet açın. Kendi çizimlerinizle çalışmak için bu uygulamayı tekrar açın."),493,71);
+            } else if (view == "done") {
+                Add("link",T("Setup help","Kurulum yardımı"),689,27,175,42,"help");
+                Add("tick","",569,84,120,120);
+                Right("title",T("You’re all set","Her şey hazır"),222,50);
+                Right("body",T("Claude is connected. You can now ask it to work on your projects.",
+                    "Claude bağlandı. Artık projeleriniz üzerinde çalışmasını isteyebilirsiniz."),276,60);
+                Right("small",T("Keep the drawings you want to use in this folder","Kullanmak istediğiniz çizimleri bu klasörde tutun"),350,28);
+                Right("path",PathText,382,44);
+                Add("primary",T("Open project folder","Proje klasörünü aç"),394,446,229,49,"folder");
+                Add("secondary",T("Add a drawing or PDF","Çizim veya PDF ekle"),635,446,229,49,"import");
+                Right("small",T("You can close this app. You only need Claude Desktop from now on.",
+                    "Bu uygulamayı kapatabilirsiniz. Artık yalnızca Claude Desktop yeterli."),510,48);
             } else if (view == "lt") {
                 Right("link",T("Back to help","Yardıma dön"),23,42,"help");
                 Right("title",T("AutoCAD LT 2024+","AutoCAD LT 2024+"),74,56);
@@ -110,7 +122,8 @@ namespace Insaat {
                 Right("secondary",T("Choose my own drawing or PDF","Kendi çizimimi veya PDF’imi seç"),408,46,"import");
                 Add("link",T("Project folder","Proje klasörü"),394,461,146,42,"folder");
                 Add("link",T("Excel results","Metrajlar"),545,461,140,42,"results");
-                Add("link",sample?T("Sample Excel","Örnek Excel"):T("Back to sample","Örneğe dön"),
+                if (Verified) Add("link",T("Back","Geri"),690,461,174,42,"back");
+                else Add("link",sample?T("Sample Excel","Örnek Excel"):T("Back to sample","Örneğe dön"),
                     690,461,174,42,sample?"book":"sample");
                 Right("small",T("Confirm drawing units before ordering materials. DWG file conversion requires ODA File Converter.",
                     "Sipariş vermeden önce çizim birimlerini doğrulayın. DWG dönüşümü için ODA File Converter gerekir."),508,58);

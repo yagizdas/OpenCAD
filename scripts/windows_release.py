@@ -17,7 +17,7 @@ from PIL import Image
 from insaat_autocad_mcp.doctor import self_test
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "Insaat-CAD-Windows.exe"
+NAME = "CADAIF-Windows.exe"
 
 
 def check_entry_sizes(bundle):
@@ -32,13 +32,13 @@ def walkthrough(build, sample):
     """Render the compiled C# screen definitions for people reviewing the flow on a Mac."""
     data = {}
     for lang in ("en", "tr"):
-        for screen in ("start", "install", "work", "pdf", "help", "lt"):
+        for screen in ("start", "install", "done", "work", "pdf", "help", "lt"):
             key = f"{lang}-{screen}"
             items = json.loads((build / f"{key}.json").read_text(encoding="utf-8-sig"))
-            if screen == "start":
+            if screen in ("start", "done"):
                 for item in items:
                     if item["Style"] == "path":
-                        item["Text"] = r"C:\Users\Demo\Documents\Insaat CAD"
+                        item["Text"] = r"C:\Users\Demo\Documents\CADAIF"
             data[key] = items
     files = {
         "brand": ROOT / "icon.png",

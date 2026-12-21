@@ -1,16 +1,16 @@
 # Windows · Claude Desktop
 
-1. **Open Insaat-CAD-Windows.exe** and choose English. Click **Set up with Claude**. The app creates a new drawing folder and adds a sample villa. You need internet for the first setup and a Claude Desktop account.
-2. **Choose Install in Claude Desktop** and approve İnşaat CAD. Keep the setup window open. If nothing opens, click **Show install steps**. If the app is still waiting after installation, start a new chat in Claude.
-3. **Click Copy Excel request.** Paste into Claude with Ctrl+V and send. Open **Excel results** and compare the new workbook with **Sample Excel**. The four rooms should total **83.60 m²**.
+1. **Open CADAIF-Windows.exe** and choose English. Click **Set up with Claude**. The app creates a new drawing folder and adds a sample villa. You need internet for the first setup and a Claude Desktop account.
+2. **Choose Install in Claude Desktop** and approve CADAIF. Keep the setup window open. If nothing opens, click **Show install steps**. If the app is still waiting after installation, start a new chat in Claude.
+3. **Wait for the green tick.** You can then close the app and ask Claude to work on your projects. To test it, ask for an Excel takeoff of sample_villa_plan.dxf. The four rooms should total **83.60 m²**.
 
 Open the app again to choose a drawing or PDF. The app makes a working copy. You control what goes to Claude. Keep original drawings outside the project. You can skip the rest of the pack for this setup.
 
 ## Windows · Türkçe
 
-1. **Insaat-CAD-Windows.exe dosyasını açın.** Türkçe’yi seçin ve **Claude ile kur** düğmesine basın. Uygulama yeni bir çizim klasörü oluşturup örnek villayı ekler. İlk kurulum için internet bağlantısı ve Claude Desktop hesabı gerekir.
-2. **Claude Desktop’ta Yükle’yi seçin** ve İnşaat CAD’e izin verin. Kurulum penceresini açık tutun. Pencere açılmazsa **Kurulum adımları** düğmesini kullanın. Kurulumdan sonra hâlâ bekliyorsanız Claude’da yeni bir sohbet açın.
-3. **Excel isteğini kopyala** düğmesine basın. İsteği Ctrl+V ile Claude’a yapıştırıp gönderin. **Metrajlar** klasöründeki yeni dosyayı **Örnek Excel** ile karşılaştırın. Dört odanın toplam net alanı **83,60 m²** olmalı.
+1. **CADAIF-Windows.exe dosyasını açın.** Türkçe’yi seçin ve **Claude ile kur** düğmesine basın. Uygulama yeni bir çizim klasörü oluşturup örnek villayı ekler. İlk kurulum için internet bağlantısı ve Claude Desktop hesabı gerekir.
+2. **Claude Desktop’ta Yükle’yi seçin** ve CADAIF’a izin verin. Kurulum penceresini açık tutun. Pencere açılmazsa **Kurulum adımları** düğmesini kullanın. Kurulumdan sonra hâlâ bekliyorsanız Claude’da yeni bir sohbet açın.
+3. **Yeşil onay işaretini bekleyin.** Ardından uygulamayı kapatıp Claude’dan projeleriniz üzerinde çalışmasını isteyebilirsiniz. Denemek için sample_villa_plan.dxf dosyasının Excel metrajını isteyin. Dört odanın toplam net alanı **83,60 m²** olmalı.
 
 Kendi çiziminizi veya PDF’inizi seçmek için uygulamayı yeniden açın. Uygulama dosyanın kopyasını oluşturur. Claude’a ne göndereceğinize siz karar verirsiniz. Asıl dosyaları proje klasörünün dışında tutun. Bu kurulum için paketteki diğer dosyalara ihtiyacınız yok.
 
@@ -18,9 +18,9 @@ Kendi çiziminizi veya PDF’inizi seçmek için uygulamayı yeniden açın. Uyg
 
 Extract the entire ZIP and open QuickStart-Dashboard.html. Choose one installation method.
 
-- **Claude Desktop on Mac** · Open insaat-autocad.mcpb inside 1-Click-Claude-Desktop-Extension. Select Sample-Workspace, keep auto and choose en or tr. For manual installation, follow [Claude’s instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
+- **Claude Desktop on Mac** · Open cadaif.mcpb inside 1-Click-Claude-Desktop-Extension. Select Sample-Workspace, keep auto and choose en or tr. For manual installation, follow [Claude’s instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
 - **Claude Code** · Run Setup-Windows.bat or Setup-Mac.command. Select a location for My-CAD-Workspace. Open that project in Claude Code and approve the connection. On Mac, install Python 3 if prompted.
-- **Türkçe** · ZIP dosyasını tamamen açın. QuickStart-Dashboard.html içinde Türkçe’yi seçin. Mac’te Claude Desktop için insaat-autocad.mcpb dosyasını kurup Sample-Workspace klasörünü, auto ve tr seçeneklerini seçin. Claude Code için sisteminize uygun Setup dosyasını çalıştırın. Oluşan My-CAD-Workspace klasörünü Claude Code’da açıp bağlantıyı onaylayın.
+- **Türkçe** · ZIP dosyasını tamamen açın. QuickStart-Dashboard.html içinde Türkçe’yi seçin. Mac’te Claude Desktop için cadaif.mcpb dosyasını kurup Sample-Workspace klasörünü, auto ve tr seçeneklerini seçin. Claude Code için sisteminize uygun Setup dosyasını çalıştırın. Oluşan My-CAD-Workspace klasörünü Claude Code’da açıp bağlantıyı onaylayın.
 
 ## Office notes
 
@@ -30,4 +30,4 @@ DXF works without AutoCAD. DWG file conversion needs ODA File Converter. Keep or
 
 For optional live lines and circles on AutoCAD LT 2024+, close AutoCAD first. In the Windows app choose **Setup help → AutoCAD LT → Add AutoCAD LT plug-in**. Restart LT, open a saved DWG copy in Model and type INSAAT. Press Esc to stop and check edits before saving. Use one worker at a time. If the command is missing, use the app’s **Show the file for APPLOAD** link to find mcp_dispatch.lsp. Keep CAD security enabled.
 
-To disconnect, remove İnşaat CAD from Claude Desktop’s Extensions settings. Keep the drawing folder and reports. To remove an LT plug-in installed by this app, close AutoCAD and remove InsaatCAD.bundle in %APPDATA%/Autodesk/ApplicationPlugins. Remove its Startup Suite entry if you added one manually.
+To disconnect, remove CADAIF from Claude Desktop’s Extensions settings. Keep the drawing folder and reports. To remove an LT plug-in installed by this app, close AutoCAD and remove InsaatCAD.bundle in %APPDATA%/Autodesk/ApplicationPlugins. Remove its Startup Suite entry if you added one manually.

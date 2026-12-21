@@ -19,7 +19,7 @@ from insaat_autocad_mcp.doctor import dashboard
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 CLI = ROOT / "node_modules" / ".bin" / ("mcpb.cmd" if os.name == "nt" else "mcpb")
-BUNDLE = "insaat-autocad.mcpb"
+BUNDLE = "cadaif.mcpb"
 
 
 def icon():

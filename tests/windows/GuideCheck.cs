@@ -52,9 +52,9 @@ class GuideCheck {
             Check(p.Request("a.pdf","pdf").Contains("a.pdf"),"Missing PDF filename");
             var guide=new Guide { Lang=lang, PathText=next, Original=Project.Sample, Selection=Project.Sample };
             var serializer=new JavaScriptSerializer();
-            foreach (string page in new[]{"start","install","help","lt","work","pdf"}) {
+            foreach (string page in new[]{"start","install","help","lt","done","work","pdf"}) {
                 if (page=="pdf") guide.Original=guide.Selection="A-104.pdf";
-                guide.Verified=page=="work"||page=="pdf";
+                guide.Verified=page=="done"||page=="work"||page=="pdf";
                 var items=guide.Page(page);
                 foreach(var element in items) {
                     Check(element.X>=0 && element.X+element.W<=Guide.Width &&

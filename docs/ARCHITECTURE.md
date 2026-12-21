@@ -3,7 +3,7 @@
 ## 1. Design Goals (Built for a Non-Technical AEC / Construction Business)
 
 1. **Zero-Config "Download & Click" Experience:**
-   - **Claude Desktop (Team / Pro / Max seats):** Delivered as a single **`.mcpb` (MCP Bundle v0.4)** extension (`dist/insaat-autocad.mcpb`). Non-technical staff drag-and-drop it onto Claude Desktop (or open *Settings → Extensions → Install Extension*), pick their project Drawings folder in Claude Desktop's native folder picker, and start chatting.
+   - **Claude Desktop (Team / Pro / Max seats):** Delivered as a single **`.mcpb` (MCP Bundle v0.4)** extension (`dist/cadaif.mcpb`). Non-technical staff drag-and-drop it onto Claude Desktop (or open *Settings → Extensions → Install Extension*), pick their project Drawings folder in Claude Desktop's native folder picker, and start chatting.
    - **One-Click Companion Installer (`Setup-Windows.bat` / `Setup-Mac.command`):** Auto-registers the AutoCAD LT LISP bridge into AutoCAD's Startup/Trusted Paths, checks for ODA File Converter (`DWG ↔ DXF`), configures a ready-to-open **Claude Code / Team project folder** (`.mcp.json`, `CLAUDE.md`, `.claude/skills/`), and opens a 1-page visual **Connection Doctor & Starter Prompts** dashboard.
 2. **Subscription-Safe Token Budget (Protects Claude Team & Claude Code Rolling Limits):**
    - Exposing 240+ granular tools injects ~30k tokens into *every* turn and rapidly burns Claude's 5-hour rolling session cap.
@@ -83,7 +83,7 @@ All four SOTA open-source implementations are pre-cloned in `./references/` for 
 
 ## 5. Non-Technical Packaging & Distribution (`dist/Friend-Starter-Pack/`)
 
-1. **`insaat-autocad.mcpb`** — Validated MCPB v0.4 bundle (`manifest.json` using `server.type: "uv"`, `user_config` directory picker for `workspace_dir`, `preferred_backend`, and `language` (`en`/`tr`)).
+1. **`cadaif.mcpb`** — Validated MCPB v0.4 bundle (`manifest.json` using `server.type: "uv"`, `user_config` directory picker for `workspace_dir`, `preferred_backend`, and `language` (`en`/`tr`)).
 2. **`Setup-Windows.bat` & `Setup-Mac.command`** — Double-click zero-jargon setup scripts that:
    - Check/install `uv` if missing (or use bundled launcher), verify Python dependencies, and run `doctor.py`.
    - Optionally register `mcp_dispatch.lsp` into AutoCAD / AutoCAD LT's trusted startup path on Windows.

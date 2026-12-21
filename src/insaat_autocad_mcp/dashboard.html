@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>İnşaat CAD · Quick start</title>
+<title>CADAIF · Quick start</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#10263b;--blue:#174e77;--teal:#086654;--line:#c7d7e1;--sky:#eaf2f8}
@@ -43,7 +43,7 @@ h3{font-size:17px;font-weight:650;margin-bottom:3px}
 #folder{font-size:13px;margin-top:14px;overflow-wrap:anywhere}
 @media(max-width:820px){.hero,.columns{grid-template-columns:1fr}.columns{gap:32px}.intro{padding:30px 24px 0}figure{max-width:530px;margin:auto}.status{grid-row:1}.action{align-items:flex-start;gap:12px}.copy{min-width:75px;padding:10px}header{height:72px}}
 </style></head>
-<body><header><span><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 4H32V32H4ZM4 17H16V4M16 17V23M16 32V29M23 17H32M16 23A7 7 0 0 1 23 30M16 30H23"/></svg>İnşaat CAD</span>
+<body><header><span><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 4H32V32H4ZM4 17H16V4M16 17V23M16 32V29M23 17H32M16 23A7 7 0 0 1 23 30M16 30H23"/></svg>CADAIF</span>
 <nav><button id="en" lang="en">English</button><button id="tr" lang="tr">Türkçe</button></nav></header>
 <main><div class="hero"><section class="intro">
 <h1 id="welcome"></h1><ol id="steps"></ol>
@@ -69,7 +69,7 @@ function language(lang){
  for(const id of ["en","tr"]) by(id).setAttribute("aria-pressed",id===lang);
  set("welcome",t("Review your first floor plan","İlk kat planınızı inceleyin"));
  const items=[
- data.pack?t("On Windows, open Insaat-CAD-Windows.exe and approve setup in Claude Desktop. For Mac or Claude Code, see HOW_TO_USE.md.","Windows’ta Insaat-CAD-Windows.exe dosyasını açıp Claude Desktop’ta kurulumu onaylayın. Mac veya Claude Code için HOW_TO_USE.md dosyasına bakın."):
+ data.pack?t("On Windows, open CADAIF-Windows.exe and approve setup in Claude Desktop. For Mac or Claude Code, see HOW_TO_USE.md.","Windows’ta CADAIF-Windows.exe dosyasını açıp Claude Desktop’ta kurulumu onaylayın. Mac veya Claude Code için HOW_TO_USE.md dosyasına bakın."):
  t("Open this project in Claude Code or select it in the Claude Desktop extension.","Bu projeyi Claude Code’da açın veya Claude Desktop uzantısında seçin."),
  t("Copy the Excel request below and paste it into Claude.","Aşağıdaki Excel isteğini kopyalayıp Claude’a yapıştırın."),
  t("Check the four rooms and their 83.60 m² total against the sample villa.","Örnek villada dört odayı ve 83,60 m² toplam alanı kontrol edin.")];

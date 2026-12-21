@@ -85,7 +85,7 @@ def create_server(config=None):
     worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cad")
     server = DrawingServer(
         "insaat-autocad-mcp",
-        title="İnşaat CAD",
+        title="CADAIF",
         version=__version__,
         instructions=GUIDE,
         log_level="WARNING",

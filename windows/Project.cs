@@ -28,7 +28,7 @@ namespace Insaat {
 
         public static string FreeFolder(string parent) {
             for (int n = 1; n <= 999; n++) {
-                string name = n == 1 ? "Insaat CAD" : "Insaat CAD " + n;
+                string name = n == 1 ? "CADAIF" : "CADAIF " + n;
                 string path = Path.Combine(parent, name);
                 if (!Directory.Exists(path) && !File.Exists(path)) return path;
             }
@@ -180,8 +180,8 @@ namespace Insaat {
 
         public string Request(string path, string task) {
             bool tr = Language == "tr";
-            string intro = tr ? "İnşaat CAD ile " + path + " dosyasını incele. " :
-                "Use İnşaat CAD to inspect " + path + ". ";
+            string intro = tr ? "CADAIF ile " + path + " dosyasını incele. " :
+                "Use CADAIF to inspect " + path + ". ";
             if (task == "pdf") return intro + (tr ?
                 "İlk sayfayı göster. Revizyonları ve işaretli notları listele. Dosyayı değiştirme." :
                 "Show page 1 and list revision notes and markups. Leave the file unchanged.");

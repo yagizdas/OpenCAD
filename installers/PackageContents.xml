@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" Name="InsaatCAD" AppVersion="1.0.0" ProductCode="{A2A076C7-E19B-4A52-B884-9AA222E99026}" UpgradeCode="{151181BF-C362-48F9-82A4-9A729268D9E5}">
-  <CompanyDetails Name="Insaat CAD"/>
+  <CompanyDetails Name="CADAIF"/>
   <Components>
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*|AutoCADLT" SeriesMin="R24.3"/>
     <ComponentEntry AppName="InsaatCAD" ModuleName="./Contents/mcp_dispatch.lsp" LoadOnAutoCADStartup="True"/>

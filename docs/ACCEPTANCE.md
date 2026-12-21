@@ -4,9 +4,9 @@ Use a disposable local folder and test drawings. Record the OS, client, CAD vers
 
 ## First Windows pilot
 
-1. Copy only `Insaat-CAD-Windows.exe` to a Windows test account. Start with Claude Desktop signed in, internet available and no development tools installed. Check the controls at your usual display scaling. Choose **Türkçe** or **English**, then **Set up with Claude**.
+1. Copy only `CADAIF-Windows.exe` to a Windows test account. Start with Claude Desktop signed in, internet available and no development tools installed. Check the controls at your usual display scaling. Choose **Türkçe** or **English**, then **Set up with Claude**.
 2. Approve the extension in Claude Desktop. If nothing opens, use **Show install steps → Copy extension file path** and follow the instructions in the window. Check that the guide waits for actual discovery of 12 tools. Start a new chat if necessary.
-3. Click **Copy Excel request**, paste into Claude and send. Verify that **Excel results** opens a folder with a newly generated workbook in the chosen language. Compare with **Sample Excel**. Expect four rooms and 83.60 m². This first check needs no AutoCAD.
+3. Check that the green tick appears. Ask Claude for an Excel takeoff of sample_villa_plan.dxf. Verify that `Takeoffs` in the project folder has a newly generated workbook in the chosen language. Compare it with sample_takeoff.xlsx. Expect four rooms and 83.60 m². This first check needs no AutoCAD.
 4. Reopen the app and check it remembers the project. Choose a test PDF or DXF from outside the project. Check the working copy under `Drawings`, paste the request into Claude and confirm the original file stays unchanged. Confirm that the folder in `cad_status` matches **Project folder**.
 5. For LT only, close AutoCAD and open **Setup help → AutoCAD LT**. Add the plug-in, reopen LT and test the worker as described below. Keep office security controls enabled.
 

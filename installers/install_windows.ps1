@@ -15,7 +15,7 @@ try {
 $project = Join-Path $parent 'My-CAD-Workspace'
 if (Test-Path -LiteralPath $project) { $project += '-' + (Get-Date -Format yyyyMMdd-HHmmss) }
 $lang = 'en'
-if ([Windows.Forms.MessageBox]::Show('Use Turkish for Excel and prompts? / Excel ve istemler Turkce olsun mu?', 'Insaat CAD', 'YesNo') -eq 'Yes') { $lang = 'tr' }
+if ([Windows.Forms.MessageBox]::Show('Use Turkish for Excel and prompts? / Excel ve istemler Turkce olsun mu?', 'CADAIF', 'YesNo') -eq 'Yes') { $lang = 'tr' }
 Write-Host 'Preparing local CAD tools. First setup may download Python and packages.'
 $env:Path += ";$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:USERPROFILE\.local\bin"
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
@@ -40,7 +40,7 @@ New-Item -ItemType Directory -Path $project | Out-Null
 Get-ChildItem -LiteralPath "$PSScriptRoot\Sample-Workspace" -Force | Where-Object { $_.Name -in @(".mcp.json", "CLAUDE.md", ".claude") } | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $project -Recurse
 }
-if ([Windows.Forms.MessageBox]::Show('Register the optional AutoCAD LT 2024+ startup plug-in for your user account? Close AutoCAD before accepting.', 'Insaat CAD', 'YesNo') -eq 'Yes') {
+if ([Windows.Forms.MessageBox]::Show('Register the optional AutoCAD LT 2024+ startup plug-in for your user account? Close AutoCAD before accepting.', 'CADAIF', 'YesNo') -eq 'Yes') {
     $bundle = Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins\InsaatCAD.bundle'
     if (Test-Path -LiteralPath $bundle) {
         Write-Host 'Existing plug-in preserved.'
