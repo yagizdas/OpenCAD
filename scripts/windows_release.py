@@ -20,6 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "Insaat-CAD-Windows.exe"
 
 
+def check_entry_sizes(bundle):
+    """Claude Desktop 1.12603 silently hangs on compressed entries of 16 KiB or more."""
+    with ZipFile(bundle) as archive:
+        large = [i.filename for i in archive.infolist() if i.compress_size >= 16384]
+    if large:
+        raise RuntimeError(f"Entries too large for some Claude Desktop versions: {large}")
+
+
 def walkthrough(build, sample):
     """Render the compiled C# screen definitions for people reviewing the flow on a Mac."""
     data = {}
@@ -120,6 +128,7 @@ def build_windows(build, bundle, sample, validator):
     state = json.loads((build / "preferences/active-project.json").read_text(encoding="utf-8-sig"))
     project = Path(state["Folder"])
     extracted = build / "private extension"
+    check_entry_sizes(build / "preferences" / state["Id"] / "Insaat-CAD.mcpb")
     with (
         ZipFile(build / "preferences" / state["Id"] / "Insaat-CAD.mcpb") as private,
         ZipFile(bundle) as public,

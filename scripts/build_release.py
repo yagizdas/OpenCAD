@@ -12,7 +12,7 @@ from zipfile import ZipFile
 
 from mcp import Client, StdioServerParameters
 from PIL import Image, ImageDraw
-from windows_release import build_windows
+from windows_release import build_windows, check_entry_sizes
 
 from insaat_autocad_mcp.doctor import dashboard
 
@@ -40,7 +40,8 @@ def icon():
         draw.line(coords, fill=ice, width=48)
     draw.line((500, 810, 680, 810), fill="#64e3c3", width=29)
     draw.arc((320, 630, 680, 990), 270, 360, fill="#64e3c3", width=19)
-    canvas.resize((512, 512), Image.Resampling.LANCZOS).save(ROOT / "icon.png")
+    small = canvas.resize((512, 512), Image.Resampling.LANCZOS)
+    small.quantize(128, method=Image.Quantize.FASTOCTREE).save(ROOT / "icon.png", optimize=True)
 
 
 def run(*arguments):
@@ -102,6 +103,7 @@ def main():
         bundle = temp / BUNDLE
         run("pack", package, bundle)
         run("info", bundle)
+        check_entry_sizes(bundle)
         with ZipFile(bundle) as archive:
             for file in (
                 "manifest.json",

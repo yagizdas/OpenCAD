@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("İnşaat CAD")]
 [assembly: System.Reflection.AssemblyDescription("Drawing review and quantity takeoffs for Claude Desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
 
 namespace Insaat {
     sealed class App : Form {
@@ -140,9 +140,19 @@ namespace Insaat {
         void HandOff() {
             string path=current.Extension(storage);
             if (!File.Exists(path)) current.MakeExtension(storage);
+            string claude=ClaudeDesktop.Find();
+            if (claude==null) {
+                guide.Notice=guide.T("Claude Desktop wasn’t found. Install and open it, then choose Back and try again.",
+                    "Claude Desktop bulunamadı. Kurup açın, sonra Geri’ye basıp yeniden deneyin.");
+                ShowPage("help");
+                return;
+            }
             ShowPage("install");
-            try { Open(path); }
-            catch (Win32Exception) { ShowPage("help"); }
+            try { ClaudeDesktop.Install(claude,path); }
+            catch (Win32Exception) {
+                guide.Notice=guide.T("Claude didn’t open. Follow the steps above.","Claude açılmadı. Yukarıdaki adımları izleyin.");
+                ShowPage("help");
+            }
         }
 
         void Perform(string action) {

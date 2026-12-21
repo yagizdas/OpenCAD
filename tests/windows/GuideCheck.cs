@@ -15,6 +15,12 @@ class GuideCheck {
             Check(Project.Load(storage).Verified(),"No client discovery receipt");
             return;
         }
+        Check(ClaudeDesktop.IsDesktop(@"C:\Program Files\WindowsApps\Claude_2.3.0.0_x64__pzs8sxrjxfjjc\app\Claude.exe") &&
+            ClaudeDesktop.IsDesktop(@"C:\Users\A B\AppData\Local\AnthropicClaude\claude.exe"),"Claude Desktop not recognized");
+        foreach (string other in new[] {null, @"C:\Users\A\.local\bin\claude.exe",
+            @"C:\Users\A\.vscode\extensions\anthropic.claude-code\claude.exe",
+            @"C:\Program Files\WindowsApps\Claude_1.0_x64__other\app\claude.exe"})
+            Check(!ClaudeDesktop.IsDesktop(other),"Wrong program treated as Claude Desktop");
         string roaming=Path.Combine(args[0],"test-roaming");
         Check(Project.RegisterWorker(roaming),"Worker registration failed");
         Check(!Project.RegisterWorker(roaming),"Existing worker replaced");
