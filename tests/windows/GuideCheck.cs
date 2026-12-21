@@ -1,12 +1,53 @@
 // Exercise the compiled Windows assembly without a Windows desktop or personal settings.
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Web.Script.Serialization;
 using Insaat;
 
 class GuideCheck {
     static void Check(bool value,string message) {
         if (!value) throw new InvalidDataException(message);
+    }
+
+    static void SetVersion(string extension,string version) {
+        using (var zip=new ZipArchive(File.Open(extension,FileMode.Open,FileAccess.ReadWrite),ZipArchiveMode.Update)) {
+            var entry=zip.GetEntry("manifest.json");
+            string text;
+            using (var reader=new StreamReader(entry.Open())) text=reader.ReadToEnd();
+            entry.Delete();
+            text=text.Replace("\"version\":\""+Project.Latest()+"\"","\"version\":\""+version+"\"");
+            using (var writer=new StreamWriter(zip.CreateEntry("manifest.json").Open())) writer.Write(text);
+        }
+    }
+
+    static void Receipt(Project p,string id) { File.WriteAllText(Path.Combine(p.Folder,".insaat-"+id+".ready"),"12"); }
+
+    static void CheckUpdate(string root) {
+        string storage=Path.Combine(root,"update-preferences"), parent=Path.Combine(root,"update test");
+        Directory.CreateDirectory(parent);
+        var p=Project.Prepare(Path.Combine(parent,"CADAIF"),"en",storage);
+        string first=p.Id, drawing=Path.Combine(p.Folder,"Drawings","mine.dxf");
+        File.WriteAllText(drawing,"Keep");
+        Receipt(p,first);
+        Check(!p.Outdated(storage),"Current version reported as outdated");
+        SetVersion(p.Extension(storage),"99.0.0");
+        Check(!p.Outdated(storage),"Offered a downgrade");
+        File.Delete(p.Extension(storage)); p.MakeExtension(storage);
+        SetVersion(p.Extension(storage),"1.1.1");
+        Check(p.Outdated(storage) && p.Installed(storage).ToString()=="1.1.1","Old version not detected");
+        p.PrepareUpdate(storage);
+        string pending=p.PendingId;
+        p.PrepareUpdate(storage);
+        Check(pending==p.PendingId,"Repeated update made another extension");
+        p=Project.Load(storage);
+        Check(p.PendingId==pending && p.Id==first && p.Verified() && !p.FinishUpdate(storage,true),
+            "Unapproved update replaced the working setup");
+        Receipt(p,pending);
+        Check(p.FinishUpdate(storage,true),"Approved update not recognized");
+        p=Project.Load(storage);
+        Check(p.Id==pending && p.PendingId==null && p.Verified() && !p.Outdated(storage) &&
+            File.ReadAllText(drawing)=="Keep" && Directory.GetDirectories(parent).Length==1,"Update did not keep the project");
     }
 
     static void Main(string[] args) {
@@ -27,6 +68,7 @@ class GuideCheck {
         string worker=Project.WorkerFolder(roaming);
         Check(File.Exists(Path.Combine(worker,"PackageContents.xml")) &&
             File.ReadAllText(Path.Combine(worker,"Contents","mcp_dispatch.lsp")).Contains("c:INSAAT"),"Worker incomplete");
+        CheckUpdate(args[0]);
         foreach(string lang in new[] {"en","tr"}) {
             string parent=Path.Combine(args[0],lang+" Örnek Proje");
             string taken=Project.FreeFolder(parent);
@@ -52,9 +94,10 @@ class GuideCheck {
             Check(p.Request("a.pdf","pdf").Contains("a.pdf"),"Missing PDF filename");
             var guide=new Guide { Lang=lang, PathText=next, Original=Project.Sample, Selection=Project.Sample };
             var serializer=new JavaScriptSerializer();
-            foreach (string page in new[]{"start","install","help","lt","done","work","pdf"}) {
+            foreach (string page in new[]{"start","install","help","lt","done","update","updating","work","pdf"}) {
                 if (page=="pdf") guide.Original=guide.Selection="A-104.pdf";
-                guide.Verified=page=="done"||page=="work"||page=="pdf";
+                guide.Version="1.2.0"; guide.Latest="1.3.0";
+                guide.Verified=page=="done"||page.StartsWith("updat")||page=="work"||page=="pdf";
                 var items=guide.Page(page);
                 foreach(var element in items) {
                     Check(element.X>=0 && element.X+element.W<=Guide.Width &&

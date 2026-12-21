@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("CADAIF")]
 [assembly: System.Reflection.AssemblyDescription("Drawing review and quantity takeoffs for Claude Desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
 
 namespace Insaat {
     sealed class App : Form {
@@ -53,7 +53,9 @@ namespace Insaat {
             if (current!=null) {
                 guide.Lang=current.Language;
                 guide.PathText=current.Folder;
+                current.FinishUpdate(storage,true);
                 guide.Verified=current.Verified();
+                CheckVersion();
             } else {
                 guide.PathText=Project.FreeFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
             }
@@ -62,10 +64,22 @@ namespace Insaat {
                 if (current!=null && !guide.Verified && current.Verified()) {
                     guide.Verified=true;
                     poll.Stop();
+                    CheckVersion();
                     ShowPage("done");
+                } else if (current!=null && guide.Verified && current.FinishUpdate(storage,true)) {
+                    poll.Stop();
+                    CheckVersion();
+                    if (view!="work") ShowPage("done");
                 }
             };
-            ShowPage(current==null?"start":guide.Verified?"done":"install");
+            ShowPage(current==null?"start":!guide.Verified?"install":guide.Outdated?"update":"done");
+        }
+
+        void CheckVersion() {
+            var installed=current.Installed(storage);
+            guide.Version=installed==null?"?":installed.ToString();
+            guide.Latest=Project.Latest().ToString();
+            guide.Outdated=current.Outdated(storage);
         }
 
         void UseSample() {
@@ -136,7 +150,7 @@ namespace Insaat {
                 control.SetBounds(item.X,item.Y,item.W,item.H);
                 (left?(Control)sidebar:this).Controls.Add(control);
             }
-            if (current!=null && !guide.Verified && next!="lt" && next!="start") poll.Start();
+            if (current!=null && (!guide.Verified || current.PendingId!=null) && next!="lt" && next!="start") poll.Start();
             ResumeLayout();
         }
 
@@ -159,8 +173,13 @@ namespace Insaat {
         }
 
         void HandOff() {
+            if (guide.Verified) current.PrepareUpdate(storage);
+            else if (current.Outdated(storage)) {
+                current.PrepareUpdate(storage);
+                current.FinishUpdate(storage,false);
+            }
             string path=current.Extension(storage);
-            if (!File.Exists(path)) current.MakeExtension(storage);
+            CheckVersion();
             string claude=ClaudeDesktop.Find();
             if (claude==null) {
                 guide.Notice=guide.T("Claude Desktop wasn’t found. Install and open it, then choose Back and try again.",
@@ -168,7 +187,7 @@ namespace Insaat {
                 ShowPage("help");
                 return;
             }
-            ShowPage("install");
+            ShowPage(guide.Verified?"updating":"install");
             try { ClaudeDesktop.Install(claude,path); }
             catch (Win32Exception) {
                 guide.Notice=guide.T("Claude didn’t open. Follow the steps above.","Claude açılmadı. Yukarıdaki adımları izleyin.");
@@ -192,7 +211,8 @@ namespace Insaat {
                     case "prepare":
                         current=Project.Prepare(guide.PathText,guide.Lang,storage);
                         HandOff(); break;
-                    case "extension": HandOff(); break;
+                    case "extension": case "update": HandOff(); break;
+                    case "later": ShowPage("done"); break;
                     case "change":
                         if (MessageBox.Show(this,guide.T(
                             "Create a new project and reconnect Claude? Existing folders and drawings will be kept.",
@@ -201,6 +221,7 @@ namespace Insaat {
                         guide.PathText=Project.FreeFolder(Path.GetDirectoryName(current.Folder));
                         guide.Verified=false;
                         current=null;
+                        guide.Outdated=false;
                         UseSample(); ShowPage("start"); break;
                     case "lt": ShowPage("lt"); break;
                     case "register":
@@ -226,7 +247,7 @@ namespace Insaat {
                         ShowPage("help"); break;
                     case "showInstaller": Open(Path.GetDirectoryName(current.Extension(storage))); break;
                     case "help": ShowPage("help"); break;
-                    case "back": ShowPage(guide.Verified?"done":"install"); break;
+                    case "back": ShowPage(!guide.Verified?"install":current.PendingId!=null?"updating":"done"); break;
                     case "download": Open("https://claude.com/download"); break;
                     case "folder": Open(current.Folder); break;
                     case "results": Open(Path.Combine(current.Folder,"Takeoffs")); break;

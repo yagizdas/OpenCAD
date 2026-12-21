@@ -49,6 +49,8 @@ Your drawings live in the project folder, `Documents\CADAIF` by default. After s
 
 You need .NET Framework 4.7.2 or later, a Claude Desktop account and an internet connection for the first setup.
 
+**Updating:** download the new app and open it. If your extension is older, click **Update in Claude** and approve it. Your project folder stays the same.
+
 ### Mac, Claude Code or manual setup
 
 Download [Friend-Starter-Pack.zip](https://github.com/yagizdas/OpenCAD/releases/latest/download/Friend-Starter-Pack.zip), unzip it and open `QuickStart-Dashboard.html`. It walks you through the Claude Desktop extension or the Claude Code installer.

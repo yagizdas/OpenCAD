@@ -12,8 +12,8 @@ namespace Insaat {
 
     public sealed class Guide {
         public const int Width=904, Height=578, Split=354;
-        public string Lang, PathText, Selection, Original, Notice;
-        public bool Verified;
+        public string Lang, PathText, Selection, Original, Notice, Version="", Latest="";
+        public bool Verified, Outdated;
         readonly List<Item> items = new List<Item>();
         public string T(string en, string tr) { return Lang=="tr" ? tr : en; }
 
@@ -60,7 +60,28 @@ namespace Insaat {
                 Right("link",T("Already installed? Try the sample","Zaten kurulu mu? Örneği deneyin"),452,40,"work");
                 Right("small",T("If this takes a while, start a new chat in Claude. Reopen this app any time to work with your own drawings.",
                     "Uzun sürerse Claude’da yeni bir sohbet açın. Kendi çizimlerinizle çalışmak için bu uygulamayı tekrar açın."),493,71);
+            } else if (view == "update") {
+                Add("link",T("Setup help","Kurulum yardımı"),689,27,175,42,"help");
+                Right("title",T("Update available","Güncelleme var"),94,58);
+                Right("body",T("New CAD tools are ready for Claude. Your project folder and drawings stay as they are.",
+                    "Claude için yeni çizim araçları hazır. Proje klasörünüz ve çizimleriniz olduğu gibi kalır."),160,80);
+                Right("path",T("Version ","Sürüm ")+Version+"  →  "+Latest,256,47);
+                Right("primary",T("Update in Claude","Claude’da güncelle"),334,52,"update");
+                Right("link",T("Later","Daha sonra"),396,44,"later");
+            } else if (view == "updating") {
+                Right("tag",T("Update ready","Güncelleme hazır"),29,36);
+                Right("title",T("Approve the update","Güncellemeyi onaylayın"),86,58);
+                Right("body",T("Approve CADAIF in Claude Desktop, then start a new chat. This page changes when Claude loads the new version.",
+                    "Claude Desktop’ta CADAIF’a izin verin, sonra yeni bir sohbet açın. Claude yeni sürümü yükleyince bu sayfa değişir."),154,88);
+                Right("path",T("Waiting for version ","Beklenen sürüm: ")+Latest+"…",256,47);
+                Right("primary",T("Open the update again","Güncellemeyi tekrar aç"),334,49,"update");
+                Right("secondary",T("Nothing opened? Show install steps","Pencere açılmadı mı? Kurulum adımları"),396,46,"help");
+                Right("link",T("Later","Daha sonra"),452,40,"later");
+                Right("small",T("Still waiting? Restart Claude Desktop. If Claude kept the old version, remove it under Extensions and try again.",
+                    "Hâlâ bekliyor mu? Claude Desktop’ı yeniden başlatın. Eski sürüm kaldıysa Uzantılar’dan kaldırıp tekrar deneyin."),500,66);
             } else if (view == "done") {
+                if (Outdated) Add("link",T("Update available","Güncelleme var"),394,27,180,42,"update");
+                else Add("small",T("Version ","Sürüm ")+Version,394,27,180,42);
                 Add("link",T("Setup help","Kurulum yardımı"),689,27,175,42,"help");
                 Add("tick","",569,84,120,120);
                 Right("title",T("You’re all set","Her şey hazır"),222,50);

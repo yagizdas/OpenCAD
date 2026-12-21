@@ -6,6 +6,8 @@
 
 Open the app again to choose a drawing or PDF. The app makes a working copy. You control what goes to Claude. Keep original drawings outside the project. You can skip the rest of the pack for this setup.
 
+To update, download and open the new app, click **Update in Claude** and approve it. Your project folder stays the same.
+
 ## Windows · Türkçe
 
 1. **CADAIF-Windows.exe dosyasını açın.** Türkçe’yi seçin ve **Claude ile kur** düğmesine basın. Uygulama yeni bir çizim klasörü oluşturup örnek villayı ekler. İlk kurulum için internet bağlantısı ve Claude Desktop hesabı gerekir.
@@ -13,6 +15,8 @@ Open the app again to choose a drawing or PDF. The app makes a working copy. You
 3. **Yeşil onay işaretini bekleyin.** Ardından uygulamayı kapatıp Claude’dan projeleriniz üzerinde çalışmasını isteyebilirsiniz. Denemek için sample_villa_plan.dxf dosyasının Excel metrajını isteyin. Dört odanın toplam net alanı **83,60 m²** olmalı.
 
 Kendi çiziminizi veya PDF’inizi seçmek için uygulamayı yeniden açın. Uygulama dosyanın kopyasını oluşturur. Claude’a ne göndereceğinize siz karar verirsiniz. Asıl dosyaları proje klasörünün dışında tutun. Bu kurulum için paketteki diğer dosyalara ihtiyacınız yok.
+
+Güncellemek için yeni uygulamayı indirip açın, **Claude’da güncelle** düğmesine basın ve izin verin. Proje klasörünüz aynı kalır.
 
 ## Mac or Claude Code · Mac veya Claude Code
 

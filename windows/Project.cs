@@ -19,6 +19,8 @@ namespace Insaat {
         public string Folder { get; set; }
         public string Language { get; set; }
         public string Id { get; set; }
+        // An offered update. The current Id stays in use until Claude loads the new extension.
+        public string PendingId { get; set; }
 
         public static Stream Asset(string name) {
             var stream = typeof(Project).Assembly.GetManifestResourceStream(name);
@@ -54,11 +56,64 @@ namespace Insaat {
                 !(project.Language == "tr" || project.Language == "en") ||
                 !Local(project.Folder) || !RegularDirectory(project.Folder) ||
                 !File.Exists(Path.Combine(project.Folder, Sample))) return null;
+            if (!Guid.TryParseExact(project.PendingId, "N", out id)) project.PendingId = null;
             return project;
         }
 
+        static string Extension(string storage, string id) {
+            return Path.Combine(storage, id, "Insaat-CAD.mcpb");
+        }
+
         public string Extension(string storage) {
-            return Path.Combine(storage, Id, "Insaat-CAD.mcpb");
+            return Extension(storage, PendingId ?? Id);
+        }
+
+        static Version ReadVersion(Stream extension) {
+            using (var bundle = new ZipArchive(extension, ZipArchiveMode.Read))
+            using (var reader = new StreamReader(bundle.GetEntry("manifest.json").Open())) {
+                var manifest = Json.Deserialize<Dictionary<string, object>>(reader.ReadToEnd());
+                return new Version((string)manifest["version"]);
+            }
+        }
+
+        public static Version Latest() { return ReadVersion(Asset("portable.mcpb")); }
+
+        // Null when the private copy is missing or damaged, which also calls for an update.
+        static Version VersionOf(string storage, string id) {
+            try { return ReadVersion(File.OpenRead(Extension(storage, id))); }
+            catch (Exception) { return null; }
+        }
+
+        public Version Installed(string storage) { return VersionOf(storage, Id); }
+
+        public bool Outdated(string storage) {
+            var installed = Installed(storage);
+            return installed == null || installed < Latest();
+        }
+
+        public void PrepareUpdate(string storage) {
+            if (PendingId != null && Latest().Equals(VersionOf(storage, PendingId))) return;
+            string previous = PendingId;
+            PendingId = Guid.NewGuid().ToString("N");
+            try { MakeExtension(storage); Save(storage); }
+            catch { PendingId = previous; throw; }
+        }
+
+        // Unconfirmed setups can switch at once. Working ones wait for the new extension's receipt.
+        public bool FinishUpdate(string storage, bool confirmed) {
+            if (PendingId == null || (confirmed && !Verified(PendingId))) return false;
+            Id = PendingId;
+            PendingId = null;
+            Save(storage);
+            return true;
+        }
+
+        void Save(string storage) {
+            string state = Path.Combine(storage, StateFile);
+            string tmp = Path.Combine(storage, Guid.NewGuid().ToString("N") + ".tmp");
+            File.WriteAllText(tmp, Json.Serialize(this), Utf8);
+            if (File.Exists(state)) File.Replace(tmp, state, null);
+            else File.Move(tmp, state);
         }
 
         public static string WorkerFolder(string roaming) {
@@ -82,8 +137,10 @@ namespace Insaat {
             return true;
         }
 
-        public bool Verified() {
-            string file = Path.Combine(Folder, ".insaat-" + Id + ".ready");
+        public bool Verified() { return Verified(Id); }
+
+        bool Verified(string id) {
+            string file = Path.Combine(Folder, ".insaat-" + id + ".ready");
             try {
                 var info = new FileInfo(file);
                 return info.Exists && info.Length <= 8 && (info.Attributes & FileAttributes.ReparsePoint) == 0
@@ -122,11 +179,7 @@ namespace Insaat {
                 }
                 throw;
             }
-            string state = Path.Combine(storage, StateFile);
-            string tmp = Path.Combine(storage, project.Id + ".tmp");
-            File.WriteAllText(tmp, Json.Serialize(project), Utf8);
-            if (File.Exists(state)) File.Replace(tmp, state, null);
-            else File.Move(tmp, state);
+            project.Save(storage);
             return project;
         }
 
@@ -152,7 +205,7 @@ namespace Insaat {
                         env["ALLOWED_PATHS"] = Folder;
                         env["INSAAT_LANG"] = Language;
                         env["INSAAT_BACKEND"] = "auto";
-                        env["INSAAT_SETUP_ID"] = Id;
+                        env["INSAAT_SETUP_ID"] = PendingId ?? Id;
                         manifest.Remove("user_config");
                         manifest["description"] = (Language == "tr"
                             ? "Çizim inceleme ve Excel metrajı. Çalışma klasörü • "

@@ -32,7 +32,17 @@ def walkthrough(build, sample):
     """Render the compiled C# screen definitions for people reviewing the flow on a Mac."""
     data = {}
     for lang in ("en", "tr"):
-        for screen in ("start", "install", "done", "work", "pdf", "help", "lt"):
+        for screen in (
+            "start",
+            "install",
+            "done",
+            "update",
+            "updating",
+            "work",
+            "pdf",
+            "help",
+            "lt",
+        ):
             key = f"{lang}-{screen}"
             items = json.loads((build / f"{key}.json").read_text(encoding="utf-8-sig"))
             if screen in ("start", "done"):
@@ -114,7 +124,13 @@ def compile_guide(build, bundle, en):
     )
     tester = build / "GuideCheck.exe"
     subprocess.run(
-        [*flags, f"-out:{tester}", f"-r:{app}", ROOT / "tests/windows/GuideCheck.cs"],
+        [
+            *flags,
+            f"-out:{tester}",
+            f"-r:{app}",
+            "-r:System.IO.Compression.dll",
+            ROOT / "tests/windows/GuideCheck.cs",
+        ],
         cwd=build,
         check=True,
     )
