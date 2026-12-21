@@ -3,7 +3,7 @@
 <h1 align="center">CADAIF</h1>
 
 <p align="center">
-  Ask Claude to draft, check and measure your CAD drawings.<br>
+  Ask Claude or ChatGPT to draft, check and measure your CAD drawings.<br>
   For architecture and construction teams, in English and Turkish.<br>
   <sub>CAD + AI. Say it like <i>kadayıf</i>, the Turkish dessert.</sub>
 </p>
@@ -18,7 +18,7 @@
 
 ![A four-room villa plan drawn with CADAIF, with room areas, doors, windows and grid lines](docs/sample-plan.png)
 
-CADAIF gives Claude a set of local CAD tools. Describe the job in plain language and get drawings, previews and Excel quantity sheets in your project folder. You can work with DXF files without owning AutoCAD.
+CADAIF gives Claude, and ChatGPT in beta, a set of local CAD tools. Describe the job in plain language and get drawings, previews and Excel quantity sheets in your project folder. You can work with DXF files without owning AutoCAD.
 
 ## What you can do
 
@@ -49,7 +49,15 @@ Your drawings live in the project folder, `Documents\CADAIF` by default. After s
 
 You need .NET Framework 4.7.2 or later, a Claude Desktop account and an internet connection for the first setup.
 
-**Updating:** download the new app and open it. If your extension is older, click **Update in Claude** and approve it. Your project folder stays the same.
+**Updating:** download the new app and open it. If your tools are older, the app offers an update. Your project folder stays the same.
+
+### Windows with ChatGPT (beta)
+
+1. Install the [ChatGPT desktop app](https://chatgpt.com/download) and sign in.
+2. Open CADAIF, choose **ChatGPT (beta)** and click **Download and connect**. If you already use Claude, choose **Connect ChatGPT too** instead.
+3. Quit ChatGPT completely, reopen it and start a chat in Work or Codex.
+
+CADAIF downloads [uv](https://github.com/astral-sh/uv), Python and its packages, about 400 MB on disk. It then adds itself to the settings file ChatGPT shares with Codex, after saving a backup. ChatGPT in the browser can't use local tools, and normal Chat may not either.
 
 ### Mac, Claude Code or manual setup
 
@@ -69,7 +77,7 @@ All downloads are on the [releases page](https://github.com/yagizdas/OpenCAD/rel
 
 ## Your files and privacy
 
-- The tools run on your computer and need no API key. **What they return to Claude, including drawing content and previews, is sent to Claude's service.** Follow your company's policy for confidential projects.
+- The tools run on your computer and need no API key. **What they return to Claude or ChatGPT, including drawing content and previews, is sent to that service.** Follow your company's policy for confidential projects.
 - Choose a dedicated project folder, not your whole home folder.
 - **Edits save immediately.** Replaced drawings are backed up in `.cad_backups`, but keep your originals somewhere else.
 - The Windows app and the extension are **unsigned**, so your computer may warn you or your office may block them.

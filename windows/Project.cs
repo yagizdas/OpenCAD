@@ -12,7 +12,6 @@ namespace Insaat {
         public const string Sample = "sample_villa_plan.dxf";
         public const string Book = "sample_takeoff.xlsx";
         public const string Preview = "sample_villa_plan.png";
-        const string StateFile = "active-project.json";
         static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
         static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
 
@@ -21,6 +20,12 @@ namespace Insaat {
         public string Id { get; set; }
         // An offered update. The current Id stays in use until Claude loads the new extension.
         public string PendingId { get; set; }
+        public string Client { get; set; }
+
+        // Each AI app has its own connection. Both can use the same folder.
+        static string StateFile(string client) {
+            return client == "chatgpt" ? "chatgpt-project.json" : "active-project.json";
+        }
 
         public static Stream Asset(string name) {
             var stream = typeof(Project).Assembly.GetManifestResourceStream(name);
@@ -47,8 +52,8 @@ namespace Insaat {
                 && !path.Contains(";") && Path.GetFullPath(path) == path;
         }
 
-        public static Project Load(string storage) {
-            string file = Path.Combine(storage, StateFile);
+        public static Project Load(string storage, string client = "claude") {
+            string file = Path.Combine(storage, StateFile(client));
             if (!File.Exists(file)) return null;
             var project = Json.Deserialize<Project>(File.ReadAllText(file));
             Guid id;
@@ -57,6 +62,7 @@ namespace Insaat {
                 !Local(project.Folder) || !RegularDirectory(project.Folder) ||
                 !File.Exists(Path.Combine(project.Folder, Sample))) return null;
             if (!Guid.TryParseExact(project.PendingId, "N", out id)) project.PendingId = null;
+            project.Client = client;
             return project;
         }
 
@@ -91,8 +97,16 @@ namespace Insaat {
             return installed == null || installed < Latest();
         }
 
-        public void PrepareUpdate(string storage) {
-            if (PendingId != null && Latest().Equals(VersionOf(storage, PendingId))) return;
+        // Connect a second AI app to the same folder.
+        public Project Attach(string client, string storage) {
+            var project = new Project { Folder = Folder, Language = Language, Client = client, Id = Guid.NewGuid().ToString("N") };
+            project.MakeExtension(storage);
+            project.Save(storage);
+            return project;
+        }
+
+        public void PrepareUpdate(string storage, bool force = false) {
+            if (!force && PendingId != null && Latest().Equals(VersionOf(storage, PendingId))) return;
             string previous = PendingId;
             PendingId = Guid.NewGuid().ToString("N");
             try { MakeExtension(storage); Save(storage); }
@@ -102,14 +116,19 @@ namespace Insaat {
         // Unconfirmed setups can switch at once. Working ones wait for the new extension's receipt.
         public bool FinishUpdate(string storage, bool confirmed) {
             if (PendingId == null || (confirmed && !Verified(PendingId))) return false;
+            string oldTools = Path.Combine(storage, Id, "tools");
             Id = PendingId;
             PendingId = null;
             Save(storage);
+            // ChatGPT connections unpack several hundred megabytes. The replaced copy is no longer listed.
+            try { if (RegularDirectory(oldTools)) Directory.Delete(oldTools, true); }
+            catch (IOException) {}
+            catch (UnauthorizedAccessException) {}
             return true;
         }
 
         void Save(string storage) {
-            string state = Path.Combine(storage, StateFile);
+            string state = Path.Combine(storage, StateFile(Client));
             string tmp = Path.Combine(storage, Guid.NewGuid().ToString("N") + ".tmp");
             File.WriteAllText(tmp, Json.Serialize(this), Utf8);
             if (File.Exists(state)) File.Replace(tmp, state, null);
@@ -149,10 +168,10 @@ namespace Insaat {
               catch (UnauthorizedAccessException) { return false; }
         }
 
-        public static Project Prepare(string folder, string language, string storage) {
+        public static Project Prepare(string folder, string language, string storage, string client = "claude") {
             if (!Local(folder) || (language != "tr" && language != "en"))
                 throw new ArgumentException("Choose a local folder.");
-            var project = new Project { Folder = folder, Language = language, Id = Guid.NewGuid().ToString("N") };
+            var project = new Project { Folder = folder, Language = language, Client = client, Id = Guid.NewGuid().ToString("N") };
             string staging = Path.Combine(Path.GetDirectoryName(folder), ".insaat-" + project.Id);
             // Stage and move, never populate an existing project or replace any of its files.
             Directory.CreateDirectory(staging);

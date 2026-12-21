@@ -6,7 +6,9 @@
 
 Open the app again to choose a drawing or PDF. The app makes a working copy. You control what goes to Claude. Keep original drawings outside the project. You can skip the rest of the pack for this setup.
 
-To update, download and open the new app, click **Update in Claude** and approve it. Your project folder stays the same.
+To update, download and open the new app, then click the update button. Your project folder stays the same.
+
+**ChatGPT (beta)** · Install the ChatGPT desktop app. In CADAIF choose **ChatGPT (beta)** or **Connect ChatGPT too**, then **Download and connect**. Quit ChatGPT completely, reopen it and use Work or Codex.
 
 ## Windows · Türkçe
 
@@ -16,7 +18,9 @@ To update, download and open the new app, click **Update in Claude** and approve
 
 Kendi çiziminizi veya PDF’inizi seçmek için uygulamayı yeniden açın. Uygulama dosyanın kopyasını oluşturur. Claude’a ne göndereceğinize siz karar verirsiniz. Asıl dosyaları proje klasörünün dışında tutun. Bu kurulum için paketteki diğer dosyalara ihtiyacınız yok.
 
-Güncellemek için yeni uygulamayı indirip açın, **Claude’da güncelle** düğmesine basın ve izin verin. Proje klasörünüz aynı kalır.
+Güncellemek için yeni uygulamayı indirip açın ve güncelleme düğmesine basın. Proje klasörünüz aynı kalır.
+
+**ChatGPT (beta)** · ChatGPT masaüstü uygulamasını kurun. CADAIF’ta **ChatGPT (beta)** veya **ChatGPT’yi de bağla** düğmesini, ardından **İndir ve bağla**’yı seçin. ChatGPT’yi tamamen kapatıp yeniden açın. Work veya Codex kullanın.
 
 ## Mac or Claude Code · Mac veya Claude Code
 

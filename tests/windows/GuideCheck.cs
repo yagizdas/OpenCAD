@@ -43,11 +43,46 @@ class GuideCheck {
         p=Project.Load(storage);
         Check(p.PendingId==pending && p.Id==first && p.Verified() && !p.FinishUpdate(storage,true),
             "Unapproved update replaced the working setup");
+        string unpacked=Path.Combine(storage,first,"tools");
+        Directory.CreateDirectory(unpacked);
         Receipt(p,pending);
         Check(p.FinishUpdate(storage,true),"Approved update not recognized");
+        Check(!Directory.Exists(unpacked),"Old tools were left behind");
         p=Project.Load(storage);
         Check(p.Id==pending && p.PendingId==null && p.Verified() && !p.Outdated(storage) &&
             File.ReadAllText(drawing)=="Keep" && Directory.GetDirectories(parent).Length==1,"Update did not keep the project");
+    }
+
+    static void CheckChatGpt(string root) {
+        string storage=Path.Combine(root,"gpt-preferences"), parent=Path.Combine(root,"gpt Örnek");
+        Directory.CreateDirectory(parent);
+        var claude=Project.Prepare(Path.Combine(parent,"CADAIF"),"tr",storage);
+        Receipt(claude,claude.Id);
+        var gpt=claude.Attach("chatgpt",storage);
+        Check(gpt.Id!=claude.Id && gpt.Folder==claude.Folder && !gpt.Verified(),"Second connection is not separate");
+        Check(Project.Load(storage).Id==claude.Id && Project.Load(storage,"chatgpt").Id==gpt.Id,"Connections share state");
+        string tools=Path.Combine(root,"gpt-tools");
+        ChatGpt.Extract(gpt.Extension(storage),tools);
+        Check(File.Exists(Path.Combine(tools,"src","insaat_autocad_mcp","server.py")),"Tools were not extracted");
+        var env=ChatGpt.Settings(gpt.Extension(storage));
+        Check((string)env["INSAAT_SETUP_ID"]==gpt.Id && (string)env["INSAAT_WORKSPACE"]==gpt.Folder,"Wrong ChatGPT settings");
+        string section=ChatGpt.Section(@"C:\Users\Ayşe\python.exe",tools,env);
+        const string before="model = \"x\"\r\n# note\r\n[mcp_servers.other]\r\ncommand = \"a\"\r\n";
+        const string after="[mcp_servers.cadaif-two]\r\ncommand = \"b\"\r\nargs = [\r\n  \"z\",\r\n]\r\n";
+        string old="[mcp_servers.cadaif]\r\ncommand = \"old\"\r\n[mcp_servers.cadaif.env]\r\nA = \"old\"\r\n";
+        string file=Path.Combine(root,"codex","config.toml");
+        ChatGpt.WriteConfig(file,section);
+        Check(File.ReadAllText(file)==section,"New settings file is wrong");
+        File.WriteAllText(file,before+old+after);
+        ChatGpt.WriteConfig(file,section);
+        string merged=File.ReadAllText(file);
+        Check(merged.StartsWith(before+after) && !merged.Contains("old") && merged.EndsWith(section.Replace("\n","\r\n")),
+            "Other ChatGPT settings were changed");
+        Check(File.ReadAllText(file+".cadaif-backup")==before+old+after,"No settings backup");
+        Check(ChatGpt.Merge(merged,section)==merged,"Reconnecting is not stable");
+        foreach (string odd in new[] {"mcp_servers = {}\n","mcp_servers.a.command = \"x\"\n"})
+            try { ChatGpt.Merge(odd,section); throw new Exception("Unsupported settings accepted"); }
+            catch (InvalidDataException) {}
     }
 
     static void Main(string[] args) {
@@ -69,6 +104,7 @@ class GuideCheck {
         Check(File.Exists(Path.Combine(worker,"PackageContents.xml")) &&
             File.ReadAllText(Path.Combine(worker,"Contents","mcp_dispatch.lsp")).Contains("c:INSAAT"),"Worker incomplete");
         CheckUpdate(args[0]);
+        CheckChatGpt(args[0]);
         foreach(string lang in new[] {"en","tr"}) {
             string parent=Path.Combine(args[0],lang+" Örnek Proje");
             string taken=Project.FreeFolder(parent);
@@ -94,10 +130,11 @@ class GuideCheck {
             Check(p.Request("a.pdf","pdf").Contains("a.pdf"),"Missing PDF filename");
             var guide=new Guide { Lang=lang, PathText=next, Original=Project.Sample, Selection=Project.Sample };
             var serializer=new JavaScriptSerializer();
-            foreach (string page in new[]{"start","install","help","lt","done","update","updating","work","pdf"}) {
+            foreach (string page in new[]{"start","install","help","lt","done","update","updating","gpt","gptwork","gptwait","gpthelp","work","pdf"}) {
                 if (page=="pdf") guide.Original=guide.Selection="A-104.pdf";
                 guide.Version="1.2.0"; guide.Latest="1.3.0";
                 guide.Verified=page=="done"||page.StartsWith("updat")||page=="work"||page=="pdf";
+                guide.Gpt=page.StartsWith("gpt");
                 var items=guide.Page(page);
                 foreach(var element in items) {
                     Check(element.X>=0 && element.X+element.W<=Guide.Width &&
