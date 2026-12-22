@@ -10,6 +10,9 @@ Start with cad_status. Use files inside the selected project. Open the named fil
 ## Drafting
 Read insaat://guide/operations and insaat://guide/villa. Use aec_plan_builder with a new filename. Axes and widths are in mm. Check the clear floor area, swing direction, window position and wall junctions. For edits, use save_copy, open the copy, checkpoint_create and note its ID. Use entity_action or cad_script_exec with the smallest reviewed batch. File edits auto-save. If a batch fails in live CAD, inspect the screen before retrying and use the CAD Undo group when necessary.
 
+## Whole projects
+Start with drawing_inspect project=true, and repeat until pending is 0. Use query to find a sheet, room or block. If a sheet exists in several files, ask which copy is current before measuring or editing. Name files that could not be read. Read the drawing itself before relying on a detail.
+
 ## Complicated jobs
 Write a numbered plan first and wait for approval. Work in small batches, one purpose each. Inside a batch, handle "$3" means the object step 3 made. After every batch, list the affected area with a bbox filter, look at a render of it, and run drawing_critique before moving on. Keep one editor per drawing. If the drawing is open in full AutoCAD, prefer live=true so the office's styles, blocks and plot settings stay intact. Live work stays unsaved until the user saves. Report which steps are done and which remain, so another chat can continue.
 

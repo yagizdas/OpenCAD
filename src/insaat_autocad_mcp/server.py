@@ -18,6 +18,7 @@ from .aec.catalog import catalog
 from .aec.critique import critique, inspect_drawing
 from .aec.pdf_ingest import drawing_diff, extract_pdf
 from .aec.plan_builder import build_plan, villa
+from .aec.project import project as project_map
 from .aec.renderer import render
 from .aec.report import page
 from .aec.rooms import compare_rooms, detect_rooms, set_units
@@ -73,6 +74,9 @@ Live edits take every create_ action plus update, set_attributes, move, copy, sc
 erase on unlocked model-space handles. Offset, fillet and modify_where need a file. Find handles with
 entity_action list live=true. Missing layers are created. Mirror gives the object a new handle.
 Each batch is one Undo in AutoCAD and stays unsaved, so batches can follow one another. The user saves.
+drawing_inspect project=true maps the whole project folder, or one folder inside it. With query it finds
+sheets, rooms, blocks and text in every file, ignoring case and Turkish accents. If pending is above 0,
+call again before answering. The same sheet in several files means the user must confirm the current one.
 Plans use millimetres. Rectangular rooms use x, y, width, height to axes. Opening room is zero-based,
 side north/south/east/west, offset from minimum coordinate. For arbitrary walls use
 walls [{id,axis:[[x,y],[x,y]],thickness,closed}], rooms [{name,at}], openings [{wall,id,kind,
@@ -252,8 +256,19 @@ def create_server(config=None):
         return dict(meta, path=str(target))
 
     @tool("Inspect drawing", read=True)
-    def drawing_inspect(path: str | None = None, limit: int = 60, live: bool = False):
-        """Summarize layers, blocks, attributes, labels, dimensions and room boundaries."""
+    def drawing_inspect(
+        path: str | None = None,
+        limit: int = 60,
+        live: bool = False,
+        project: bool = False,
+        folder: str | None = None,
+        query: str | None = None,
+    ):
+        """Summarize layers, blocks, attributes, labels, dimensions and room boundaries. project=true maps every drawing and PDF in the project: sheets, revisions, rooms, xrefs. Add query to search them all."""
+        if project or folder or query is not None:
+            if path or live:
+                raise ValueError("Leave out path and live when looking at the whole project")
+            return project_map(ws, files.load, cfg.lang, folder, query, max(1, min(limit, 200)))
         return inspect_drawing(router.read(path, live), limit=max(1, min(limit, 200)))
 
     @tool("Preview drawing", read=True)

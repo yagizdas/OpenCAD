@@ -23,7 +23,7 @@ Use a separate test account or remove the pilot extension in Claude Desktop befo
    - **Long jobs:** run a second batch without saving. It should work and keep the first backup. Save, edit by hand without saving, and confirm the next batch asks for a save.
    - **Failure:** cause a refused step, such as an unloadable property. Check that added objects are gone, or that the message asks for one Undo.
    - **Sheets:** create an A3 sheet at 1:50 with the office title block and plot style. Check that the viewport is locked and centred. Plot it, print the PDF at 100% and measure a known wall with a ruler. Repeat with one of the office's own layouts and compare it with their usual PDF.
-   - **Shared files:** open a drawing that a colleague has open. Edits must be refused. Repeat with a project on the office network drive, as network paths have not been tested.
+   - **Shared files:** open a drawing that a colleague has open. Edits must be refused. Network folders are not supported, so keep projects on the PC itself.
 5. On AutoCAD LT 2024+ load the optional worker and type INSAAT in a clean saved drawing. With lisp_ipc selected, use a single numeric circle command. Verify a single new circle, press Esc, check Undo and verify the backup. Confirm that a stopped worker reports unavailable.
 6. Close the drawing. Select accore on a Core Console installation. Repeat the test on a DWG copy. Reopen the DWG to verify the change. With ODA installed separately, convert another copy to DXF and back. Compare known lengths, layer counts, attributes and the original. Check specialist object preservation separately.
 7. Confirm no office user needs to lower CAD security settings. A blocked or unsigned installation needs review by the office administrator.

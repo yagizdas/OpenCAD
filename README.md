@@ -27,6 +27,7 @@ CADAIF gives Claude, and ChatGPT in beta, a set of local CAD tools. Describe the
 - **Send a drawing in chat.** Attach or name a DXF, DWG or PDF, and CADAIF copies it into your project.
 - **Draft floor plans.** Describe the rooms or attach a sketch with sizes. The AI draws it, checks its own work and delivers a DXF.
 - **Check drawings.** Flag common drafting problems before a drawing goes out.
+- **Search a whole project.** Find a sheet, room or note across every drawing and PDF, and see sheets that exist in more than one file.
 - **Tidy layers.** Apply AIA, Turkish (`TR_INSAAT`) or compact ISO 13567 presets, with a preview first.
 - **Review PDFs.** Read redlines and compare two pages.
 - **Edit in your CAD.** On Windows, make live edits in AutoCAD, Civil 3D, ZWCAD or GstarCAD.
@@ -88,6 +89,7 @@ All downloads are on the [releases page](https://github.com/yagizdas/OpenCAD/rel
 - The tools run on your computer and need no API key. **What they return to Claude or ChatGPT, including drawing content and previews, is sent to that service.** Follow your company's policy for confidential projects.
 - CADAIF edits files only in your project folder. When you name a drawing, it can also look for that DXF, DWG or PDF by file name in Downloads, Desktop, Documents and ChatGPT's attachments, and copy it in. The original stays as it is.
 - Choose a dedicated project folder, not your whole home folder.
+- CADAIF keeps a small search index in `.cad_index` in the project folder. You can delete it at any time.
 - **Edits save immediately.** Replaced drawings are backed up in `.cad_backups`, but keep your originals somewhere else.
 - The Windows app and the extension are **unsigned**, so your computer may warn you or your office may block them.
 - Checks and quantities are aids, not sign-off. A qualified person should review dimensions, units and totals.
