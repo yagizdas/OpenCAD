@@ -107,7 +107,7 @@ try {
     Click "Download and connect"; Await "Copy test message" 300; Save "9-restart"
     npx --yes @openai/codex mcp get cadaif --json
     if ($LASTEXITCODE) { throw "Codex could not read the settings" }
-    Connect; Await "Show ChatGPT setup" 15; Save "10-both"
+    Connect; Await "Show Claude setup" 15; Save "10-both"
     if (-not (Test-Path (Join-Path $state.Folder ".codex/agents/drawing-reviewer.toml"))) { throw "No ChatGPT reviewer" }
 
     # Make both connections old and open the app again.
