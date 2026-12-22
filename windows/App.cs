@@ -2,14 +2,13 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("CADAIF")]
 [assembly: System.Reflection.AssemblyDescription("Drawing review and quantity takeoffs for Claude and ChatGPT")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
 
 namespace Insaat {
     sealed class App : Form {
@@ -18,14 +17,14 @@ namespace Insaat {
         readonly string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         readonly Timer poll = new Timer { Interval=1250 };
         readonly ToolTip tip = new ToolTip();
-        readonly Color ink=Color.FromArgb(16,38,59), blue=Color.FromArgb(20,77,114),
-            green=Color.FromArgb(8,104,89), sky=Color.FromArgb(235,243,248);
-        readonly Panel sidebar = new Panel();
+        readonly float scale;
+        readonly PlanView plan;
         Project current;
         string view;
 
         [STAThread]
         static void Main() {
+            Native.SharpText();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             try { Application.Run(new App()); }
@@ -42,11 +41,17 @@ namespace Insaat {
             FormBorderStyle=FormBorderStyle.FixedSingle;
             MaximizeBox=false;
             StartPosition=FormStartPosition.CenterScreen;
-            ClientSize=new Size(Guide.Width,Guide.Height);
-            BackColor=Color.White;
-            sidebar.SetBounds(0,0,Guide.Split,Guide.Height);
-            sidebar.BackColor=ink;
-            Controls.Add(sidebar);
+            // Follow the display scaling, but always fit on the screen.
+            var room=Screen.PrimaryScreen.WorkingArea;
+            using (var g=Graphics.FromHwnd(IntPtr.Zero))
+                scale=Math.Min(g.DpiX/96f,Math.Min((room.Width-20f)/Guide.Width,(room.Height-60f)/Guide.Height));
+            ClientSize=new Size(Px(Guide.Width),Px(Guide.Height));
+            BackColor=GdiInk.Color(Look.Paper);
+            DoubleBuffered=true;
+            plan=new PlanView(scale);
+            plan.SetBounds(Px(Guide.PanelEdge),Px(Guide.PanelEdge),Px(Guide.PanelWidth),Px(Guide.Height-2*Guide.PanelEdge));
+            Controls.Add(plan);
+            guide.Latest=Project.Latest().ToString();
             guide.Lang=CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="tr"?"tr":"en";
             try { current=FirstConnection(); }
             catch (Exception ex) { MessageBox.Show("Please choose a new project folder.\nLütfen yeni bir proje klasörü seçin.\n"+ex.Message,Text); }
@@ -70,6 +75,13 @@ namespace Insaat {
                 }
             };
             ShowPage(current==null?"start":guide.Verified && guide.Outdated?"update":Home());
+        }
+
+        int Px(float value) { return (int)Math.Round(value*scale); }
+
+        protected override void OnHandleCreated(EventArgs e) {
+            base.OnHandleCreated(e);
+            Native.TitleBar(Handle);
         }
 
         // Show an outdated connection first, then a working one.
@@ -113,9 +125,9 @@ namespace Insaat {
             worker.ProgressChanged+=(s,e)=> {
                 if (IsDisposed) return;
                 var step=(ChatGpt.Step)e.ProgressPercentage;
-                guide.Notice=step==ChatGpt.Step.Download?guide.T("1 of 3  •  Downloading uv…","1/3  •  uv indiriliyor…"):
-                    step==ChatGpt.Step.Install?guide.T("2 of 3  •  Installing Python tools…","2/3  •  Python araçları kuruluyor…"):
-                    guide.T("3 of 3  •  Adding CADAIF to ChatGPT…","3/3  •  CADAIF, ChatGPT’ye ekleniyor…");
+                guide.Notice=step==ChatGpt.Step.Download?guide.T("1 of 3: Downloading uv…","1/3: uv indiriliyor…"):
+                    step==ChatGpt.Step.Install?guide.T("2 of 3: Installing Python tools…","2/3: Python araçları kuruluyor…"):
+                    guide.T("3 of 3: Adding CADAIF to ChatGPT…","3/3: CADAIF, ChatGPT’ye ekleniyor…");
                 ShowPage("gptwork");
             };
             worker.RunWorkerCompleted+=(s,e)=> {
@@ -154,80 +166,37 @@ namespace Insaat {
             if (next=="help" && guide.Gpt) next="gpthelp";
             view=next;
             tip.RemoveAll();
-            // The dark side of the window remains a true rendering of the supplied sample.
-            foreach (Control parent in new Control[] {this,sidebar})
-                for (int i=parent.Controls.Count-1;i>=0;i--)
-                    if (parent.Controls[i]!=sidebar) parent.Controls[i].Dispose();
+            for (int i=Controls.Count-1;i>=0;i--)
+                if (Controls[i]!=plan) Controls[i].Dispose();
+            plan.Show(guide.Steps(view),guide.Waiting(view));
+            Control backdrop=null, main=null;
+            int order=0;
             foreach (var item in guide.Page(view)) {
-                bool left=item.X<Guide.Split;
                 Control control;
-                string style=item.Style;
-                if (style=="logo" || style=="plan") {
-                    var picture=new PictureBox { SizeMode=PictureBoxSizeMode.Zoom, BackColor=ink };
-                    using (var stream=Project.Asset(style=="logo"?"brand.png":guide.Lang+"."+Project.Preview))
-                    using (var source=Image.FromStream(stream)) picture.Image=new Bitmap(source);
-                    var image=picture.Image;
-                    picture.Disposed+=(s,e)=>image.Dispose();
-                    control=picture;
-                } else if (style=="tick") {
-                    var picture=new PictureBox { BackColor=Color.White, Image=Tick(item.W) };
-                    var image=picture.Image;
-                    picture.Disposed+=(s,e)=>image.Dispose();
-                    control=picture;
-                } else {
-                    float size=style=="title"?29:style=="measure"?23:style=="brand"?22:style=="body"?17:
-                        style=="small"||style=="tag"||style=="status"||style=="path"?14:15;
-                    var bold=style=="title"||style=="measure"||style=="brand"||style=="tag"||style=="bold"||
-                        style=="primary"||style=="picked"||style=="secondary";
-                    var font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);
-                    if (item.Action.Length>0) {
-                        var button=new Button { FlatStyle=FlatStyle.Flat, Cursor=Cursors.Hand,
-                            ForeColor=blue, BackColor=Color.White, UseVisualStyleBackColor=false, UseMnemonic=false };
-                        button.FlatAppearance.BorderSize=style=="secondary"?1:0;
-                        button.FlatAppearance.BorderColor=Color.FromArgb(163,189,207);
-                        if (style=="primary"||style=="picked") {
-                            button.BackColor=style=="picked"?blue:green;
-                            button.ForeColor=Color.White;
-                        } else if (style=="light") button.BackColor=sky;
-                        button.Click+=(s,e)=>Perform(item.Action);
-                        control=button;
-                    } else {
-                        var label=new Label {TextAlign=ContentAlignment.MiddleLeft, UseMnemonic=false, AutoEllipsis=true,
-                            BackColor=left?ink:Color.White,ForeColor=left?Color.White:ink};
-                        if (view=="done" && !left) label.TextAlign=ContentAlignment.MiddleCenter;
-                        if (style=="tag"||style=="status") label.ForeColor=green;
-                        if (style=="small") label.ForeColor=Color.FromArgb(67,94,112);
-                        if (style=="muted"||style=="caption") label.ForeColor=Color.FromArgb(171,227,223);
-                        if (style=="path") {
-                            label.BackColor=sky;
-                            label.Padding=new Padding(12,0,12,0);
-                            tip.SetToolTip(label,item.Text);
-                        }
-                        control=label;
-                    }
-                    control.Font=font;
-                    control.Disposed+=(s,e)=>font.Dispose();
-                    control.Text=item.Text;
-                }
-                control.SetBounds(item.X,item.Y,item.W,item.H);
-                (left?(Control)sidebar:this).Controls.Add(control);
+                if (item.Action.Length>0) {
+                    control=new ActionButton(item.Style,scale);
+                    control.Click+=(s,e)=>Perform(item.Action);
+                    if (item.Style=="primary" && main==null) main=control;
+                } else control=new TextTile(item.Style,scale);
+                control.Text=item.Text;
+                control.TabIndex=order++;
+                if (item.Style=="field") tip.SetToolTip(control,item.Text);
+                if (item.Style=="switch") backdrop=control;
+                control.SetBounds(Px(item.X),Px(item.Y),Px(item.X+item.W)-Px(item.X),Px(item.Y+item.H)-Px(item.Y));
+                Controls.Add(control);
             }
+            if (backdrop!=null) backdrop.SendToBack();
+            ActiveControl=main;
             if (current!=null && (!guide.Verified || current.PendingId!=null) && next!="lt" && next!="start" && next!="gptwork") poll.Start();
             ResumeLayout();
         }
 
-        Bitmap Tick(int size) {
-            var image=new Bitmap(size,size);
-            using (var g=Graphics.FromImage(image))
-            using (var fill=new SolidBrush(green))
-            using (var pen=new Pen(Color.White,size*.09f)) {
-                g.SmoothingMode=SmoothingMode.AntiAlias;
-                pen.StartCap=pen.EndCap=LineCap.Round;
-                pen.LineJoin=LineJoin.Round;
-                g.FillEllipse(fill,1,1,size-3,size-3);
-                g.DrawLines(pen,new[] {new PointF(size*.28f,size*.52f),new PointF(size*.44f,size*.67f),new PointF(size*.73f,size*.35f)});
+        string PickFolder(string title, string start) {
+            try { return Native.PickFolder(this,title,start); }
+            catch (Exception) { // An unusual Windows setup. The older window always works.
+                using (var picker=new FolderBrowserDialog { Description=title, SelectedPath=start })
+                    return picker.ShowDialog(this)==DialogResult.OK?picker.SelectedPath:null;
             }
-            return image;
         }
 
         static void Open(string path) {
@@ -263,12 +232,10 @@ namespace Insaat {
                 switch (action) {
                     case "en": case "tr": guide.Lang=action; ShowPage("start"); break;
                     case "pick":
-                        using (var picker=new FolderBrowserDialog()) {
-                            picker.Description=guide.T("Choose where to create your new drawing folder","Yeni çizim klasörünün yerini seçin");
-                            picker.SelectedPath=Path.GetDirectoryName(guide.PathText);
-                            if (picker.ShowDialog(this)!=DialogResult.OK) return;
-                            guide.PathText=Project.FreeFolder(picker.SelectedPath);
-                        }
+                        string parent=PickFolder(guide.T("Choose where to create your project folder","Proje klasörünün yerini seçin"),
+                            Path.GetDirectoryName(guide.PathText));
+                        if (parent==null) return;
+                        guide.PathText=Project.FreeFolder(parent);
                         ShowPage("start"); break;
                     case "prepare":
                         Use(Project.Prepare(guide.PathText,guide.Lang,storage));
@@ -301,6 +268,7 @@ namespace Insaat {
                         guide.PathText=Project.FreeFolder(Path.GetDirectoryName(current.Folder));
                         guide.Verified=false;
                         current=null;
+                        guide.Version="";
                         guide.Outdated=false;
                         UseSample(); ShowPage("start"); break;
                     case "lt": ShowPage("lt"); break;
@@ -343,7 +311,7 @@ namespace Insaat {
                             guide.Selection=current.Import(picker.FileName);
                             guide.Original=Path.GetFileName(picker.FileName);
                         }
-                        guide.Notice=guide.T("Working copy • ","Çalışma kopyası • ")+guide.Selection;
+                        guide.Notice=guide.T("Working copy: ","Çalışma kopyası: ")+guide.Selection;
                         ShowPage("work"); break;
                     case "review": case "pdf": case "excel":
                         Clipboard.SetText(current.Request(guide.Selection,action));

@@ -8,7 +8,7 @@ Open the app again to choose a drawing or PDF. The app makes a working copy. You
 
 To update, download and open the new app, then click the update button. Your project folder stays the same.
 
-**ChatGPT (beta)** · Install the ChatGPT desktop app. In CADAIF choose **ChatGPT (beta)** or **Connect ChatGPT too**, then **Download and connect**. Quit ChatGPT completely, reopen it and use Work or Codex.
+**ChatGPT (beta)** · Install the ChatGPT desktop app. In CADAIF choose **Set up with ChatGPT (beta)** or **Connect ChatGPT too**, then **Download and connect**. Quit ChatGPT completely, reopen it and use Work or Codex.
 
 ## Windows · Türkçe
 
@@ -20,7 +20,7 @@ Kendi çiziminizi veya PDF’inizi seçmek için uygulamayı yeniden açın. Uyg
 
 Güncellemek için yeni uygulamayı indirip açın ve güncelleme düğmesine basın. Proje klasörünüz aynı kalır.
 
-**ChatGPT (beta)** · ChatGPT masaüstü uygulamasını kurun. CADAIF’ta **ChatGPT (beta)** veya **ChatGPT’yi de bağla** düğmesini, ardından **İndir ve bağla**’yı seçin. ChatGPT’yi tamamen kapatıp yeniden açın. Work veya Codex kullanın.
+**ChatGPT (beta)** · ChatGPT masaüstü uygulamasını kurun. CADAIF’ta **ChatGPT ile kur (beta)** veya **ChatGPT’yi de bağla** düğmesini, ardından **İndir ve bağla**’yı seçin. ChatGPT’yi tamamen kapatıp yeniden açın. Work veya Codex kullanın.
 
 ## Mac or Claude Code · Mac veya Claude Code
 
@@ -29,6 +29,15 @@ Extract the entire ZIP and open QuickStart-Dashboard.html. Choose one installati
 - **Claude Desktop on Mac** · Open cadaif.mcpb inside 1-Click-Claude-Desktop-Extension. Select Sample-Workspace, keep auto and choose en or tr. For manual installation, follow [Claude’s instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
 - **Claude Code** · Run Setup-Windows.bat or Setup-Mac.command. Select a location for My-CAD-Workspace. Open that project in Claude Code and approve the connection. On Mac, install Python 3 if prompted.
 - **Türkçe** · ZIP dosyasını tamamen açın. QuickStart-Dashboard.html içinde Türkçe’yi seçin. Mac’te Claude Desktop için cadaif.mcpb dosyasını kurup Sample-Workspace klasörünü, auto ve tr seçeneklerini seçin. Claude Code için sisteminize uygun Setup dosyasını çalıştırın. Oluşan My-CAD-Workspace klasörünü Claude Code’da açıp bağlantıyı onaylayın.
+
+## New in 1.6 · 1.6 ile gelenler
+
+- **Longer jobs** · Copy a ready-made prompt from PROMPTS.md. The AI plans first, works in small steps and checks each one.
+- **Full AutoCAD, live** · Dimensions, blocks, hatches, layers, sheets and PDFs in the open drawing. Save the drawing in the project folder and keep it active. Each batch is one Undo, and only you save. This part is new, so use copies first.
+- **PDFs to scale and project search** · Ask for an A3 sheet at 1:50, or ask which drawings contain a room, sheet or note.
+- **Uzun işler** · PROMPTS.md dosyasından hazır bir metin kopyalayın. Yapay zekâ önce plan yapar, küçük adımlarla çalışır ve her adımı kontrol eder.
+- **Tam AutoCAD'de canlı** · Açık çizimde ölçü, blok, tarama, katman, pafta ve PDF. Çizimi proje klasörüne kaydedin ve etkin tutun. Her işlem grubu tek Geri Al ile döner, kaydetme size aittir. Bu bölüm yeni olduğu için önce kopyalarla deneyin.
+- **Ölçekli PDF ve proje araması** · 1:50 ölçekli A3 pafta isteyin veya bir odanın, paftanın ya da notun hangi çizimlerde olduğunu sorun.
 
 ## New in 1.5 · 1.5 ile gelenler
 

@@ -14,6 +14,8 @@
   <a href="https://github.com/yagizdas/OpenCAD/releases/latest/download/Friend-Starter-Pack.zip">Mac and Claude Code</a>
   ·
   <a href="installers/HOW_TO_USE.md">Guide / Kılavuz</a>
+  ·
+  <a href="installers/PROMPTS.md">Prompts / İstekler</a>
 </p>
 
 ![A four-room villa plan drawn with CADAIF, with room areas, doors, windows and grid lines](docs/sample-plan.png)
@@ -44,6 +46,8 @@ Try asking:
 
 > Turn this sketch into a DXF. Ask me about any missing sizes first.
 
+For longer jobs, copy a [ready-made prompt](installers/PROMPTS.md) in English or Turkish.
+
 ## Get started
 
 ### Windows with Claude Desktop
@@ -61,7 +65,7 @@ You need .NET Framework 4.7.2 or later, a Claude Desktop account and an internet
 ### Windows with ChatGPT (beta)
 
 1. Install the [ChatGPT desktop app](https://chatgpt.com/download) and sign in.
-2. Open CADAIF, choose **ChatGPT (beta)** and click **Download and connect**. If you already use Claude, choose **Connect ChatGPT too** instead.
+2. Open CADAIF, choose **Set up with ChatGPT (beta)** and click **Download and connect**. If you already use Claude, choose **Connect ChatGPT too** instead.
 3. Quit ChatGPT completely, reopen it and start a chat in Work or Codex.
 
 CADAIF downloads [uv](https://github.com/astral-sh/uv), Python and its packages, about 400 MB on disk. It then adds itself to the settings file ChatGPT shares with Codex, after saving a backup. ChatGPT in the browser can't use local tools, and normal Chat may not either.

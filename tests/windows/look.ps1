@@ -1,0 +1,61 @@
+﻿# Click through the real app by its accessible button names and save what Windows shows.
+$ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class Win { public struct R { public int L,T,Rt,B; }
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags); }
+"@
+[void][Win]::SetProcessDPIAware()
+New-Item -ItemType Directory -Force screens | Out-Null
+$app = Start-Process dist/CADAIF-Windows.exe -PassThru
+$auto = [System.Windows.Automation.AutomationElement]
+function Window {
+    for ($i = 0; $i -lt 40; $i++) {
+        $app.Refresh()
+        if ($app.HasExited) { throw "The app closed with code $($app.ExitCode)" }
+        if ($app.MainWindowHandle -ne 0) { return $app.MainWindowHandle }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "No window appeared"
+}
+function Save($name) {
+    Start-Sleep -Milliseconds 1200
+    $h = Window
+    $r = New-Object Win+R
+    [void][Win]::GetWindowRect($h, [ref]$r)
+    $image = New-Object Drawing.Bitmap ($r.Rt - $r.L), ($r.B - $r.T)
+    $g = [Drawing.Graphics]::FromImage($image)
+    $dc = $g.GetHdc()
+    [void][Win]::PrintWindow($h, $dc, 2)
+    $g.ReleaseHdc($dc)
+    $image.Save("$PWD/screens/$name.png")
+    "$name $($image.Width)x$($image.Height)"
+}
+function Click($name) {
+    $root = $auto::FromHandle((Window))
+    $match = New-Object System.Windows.Automation.PropertyCondition $auto::NameProperty, $name
+    $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $match)
+    if (-not $button) { throw "No button named $name" }
+    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+try {
+    Save "1-start"
+    Click "Türkçe"; Save "2-start-tr"
+    Click "English"
+    Click "Set up with Claude"; Save "3-no-claude-help"
+    Click "Copy extension file path"; Save "4-copied"
+    Click "Back"; Save "5-install"
+    Click "Already installed? Try the sample"; Save "6-work"
+    $project = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CADAIF"
+    $state = Get-Content (Join-Path $env:LOCALAPPDATA "InsaatCAD/Guide/active-project.json") | ConvertFrom-Json
+    # Stand in for Claude finding the tools.
+    Set-Content -NoNewline (Join-Path $project ".insaat-$($state.Id).ready") "12"
+    Start-Sleep 4
+    Save "7-done"
+} finally {
+    if (-not $app.HasExited) { $app.Kill() }
+}

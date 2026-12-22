@@ -6,7 +6,6 @@ import os
 import shutil
 import subprocess
 import sys
-from base64 import b64encode
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -28,45 +27,32 @@ def check_entry_sizes(bundle):
         raise RuntimeError(f"Entries too large for some Claude Desktop versions: {large}")
 
 
-def walkthrough(build, sample):
-    """Render the compiled C# screen definitions for people reviewing the flow on a Mac."""
-    data = {}
-    for lang in ("en", "tr"):
-        for screen in (
-            "start",
-            "install",
-            "done",
-            "update",
-            "updating",
-            "gpt",
-            "gptwork",
-            "gptwait",
-            "gpthelp",
-            "work",
-            "pdf",
-            "help",
-            "lt",
-        ):
-            key = f"{lang}-{screen}"
-            items = json.loads((build / f"{key}.json").read_text(encoding="utf-8-sig"))
-            if screen in ("start", "done"):
-                for item in items:
-                    if item["Style"] == "path":
-                        item["Text"] = r"C:\Users\Demo\Documents\CADAIF"
-            data[key] = items
-    files = {
-        "brand": ROOT / "icon.png",
-        "en": sample / "sample_villa_plan.png",
-        "tr": build / "tr/sample_villa_plan.png",
-    }
-    images = {
-        key: "data:image/png;base64," + b64encode(path.read_bytes()).decode()
-        for key, path in files.items()
+SCREENS = (
+    "start",
+    "install",
+    "done",
+    "update",
+    "updating",
+    "gpt",
+    "gptwork",
+    "gptwait",
+    "gpthelp",
+    "work",
+    "pdf",
+    "help",
+    "lt",
+)
+
+
+def walkthrough(build):
+    """Show the screens drawn by the compiled app code, for people reviewing it on a Mac."""
+    pages = {
+        f"{lang}-{screen}": (build / f"{lang}-{screen}.svg").read_text(encoding="utf-8-sig")
+        for lang in ("en", "tr")
+        for screen in SCREENS
     }
     html = (ROOT / "windows/preview.html").read_text(encoding="utf-8")
-    html = html.replace("@PAGES@", json.dumps(data).replace("<", "\\u003c")).replace(
-        "@PICTURES@", json.dumps(images)
-    )
+    html = html.replace("@PAGES@", json.dumps(pages).replace("<", "\\u003c"))
     preview = build / "Windows-Preview.html"
     preview.write_text(html, encoding="utf-8")
     return preview
@@ -171,7 +157,7 @@ def build_windows(build, bundle, sample, validator):
     asyncio.run(check_tools(server, env, extracted, project))
     subprocess.run([*check, "verify"], cwd=build, check=True)
     print("Private extension discovered all 12 tools and exported the Turkish sample correctly.")
-    return app, walkthrough(build, sample)
+    return app, walkthrough(build)
 
 
 async def check_tools(server, env, extracted, project):

@@ -3,67 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CADAIF · Windows</title>
+<title>CADAIF for Windows</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#10263b;--green:#086859;--blue:#144d72;--ice:#ebf3f8}
-body{margin:0;color:var(--ink);font:16px/1.45 "Segoe UI","Avenir Next",Arial,sans-serif;background:#eff4f7}
-main{width:min(94vw,904px);margin:clamp(16px,5vh,55px) auto}
-header,nav,footer,.languages{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.languages{gap:0}
-header{margin-bottom:20px}
-h1{font-size:clamp(24px,4vw,36px);line-height:1.2;letter-spacing:-.04em;margin:0}
-p{margin:0}
-button,a{border:0;background:transparent;color:var(--blue);font:600 15px "Segoe UI","Avenir Next",sans-serif;cursor:pointer;padding:11px 16px}
-button:focus-visible,a:focus-visible{outline:3px solid #d7801b;outline-offset:-3px}
-button:hover{background:#deebf1}
-button[aria-pressed=true]{color:white;background:var(--blue)}
-nav{justify-content:flex-start;gap:3px;border-bottom:1px solid #bfccd4}
-#frame{position:relative;overflow:hidden;background:white;box-shadow:0 12px 32px #223a5114;aspect-ratio:904/578}
-#screen{position:absolute;width:904px;height:578px;transform-origin:top left;background:linear-gradient(to right,#10263b 354px,white 354px);font:15px/1.32 "Segoe UI",Arial,sans-serif}
-#screen div,#screen img{position:absolute;display:flex;align-items:center;white-space:pre-wrap;overflow:hidden}
-#screen img{object-fit:contain}
-.brand,.measure{color:white;font-weight:700;font-size:22px}
-.measure{font-size:23px}
-.caption,.muted{color:#abe3df}
-.done>div:not(.brand,.caption,.measure,.muted){justify-content:center;text-align:center}
-#screen .tick{border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 52 44 67 73 35'/%3E%3C/svg%3E")}
-.title{font-size:29px;font-weight:700}
-.body{font-size:17px}
-.tag,.status{font-size:14px;color:var(--green)}
-.bold,.tag{font-weight:bold}
-.small{font-size:14px;color:#435e70}
-.path{background:var(--ice);padding-inline:12px;font-size:14px}
-.primary,.picked,.light,.link,.secondary{color:var(--blue);justify-content:center;text-align:center;padding:0 6px}
-.primary,.picked,.secondary{font-weight:bold}
-.light{background:var(--ice)}
-.secondary{border:1px solid #a3bdcf}
-.primary,.picked{color:white;background:var(--green)}
-.picked{background:var(--blue)}
-footer{margin-top:22px}
-footer p{max-width:560px;font-size:15px;color:#3f5b70}
-a{background:var(--green);color:white;text-decoration:none;padding:14px 22px;border-radius:6px}
-a:hover{background:#09534b}
-@media(max-width:680px){button{padding:10px;font-size:14px}nav{gap:0}}
+:root{--navy:#0f2a45;--teal:#0b6e60;--mist:#f1f5f8;--edge:#c3d0da}
+body{margin:0;color:var(--navy);font:16px/1.45 "Segoe UI",Selawik,"Avenir Next",Arial,sans-serif;background:#dfe7ed}
+main{width:min(94vw,920px);margin:clamp(16px,4vh,44px) auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0}
+p{margin:0;max-width:560px;color:#3b5468;font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0}
+button{border:0;border-radius:8px;background:transparent;color:var(--navy);font:inherit;font-size:15px;padding:8px 13px;cursor:pointer}
+button:hover{background:#cfdbe4}
+button[aria-pressed=true]{color:white;background:var(--navy)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#screen{display:block;width:100%;height:auto;border-radius:10px;background:white;box-shadow:0 14px 40px #0f2a4530}
+#screen .t{height:100%;display:flex;align-items:center;line-height:1.33;font-family:"Segoe UI",Selawik,Arial,sans-serif}
+#screen .t span{width:100%}
+#screen .t.top{align-items:flex-start}
+#screen .t.one span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer{margin-top:20px}
+a{background:var(--navy);color:white;text-decoration:none;padding:12px 20px;border-radius:9px;font-weight:600}
+a:hover{background:#1d4468}
 </style></head>
 <body><main>
-<header><h1 id="heading"></h1><div class="languages"><button id="en">English</button><button id="tr" lang="tr">Türkçe</button></div></header>
+<header><h1 id="heading"></h1><div><button id="en">English</button><button id="tr" lang="tr">Türkçe</button></div></header>
 <nav id="views"></nav>
-<div id="frame"><div id="screen" role="group" aria-live="polite"></div></div>
+<svg id="screen" viewBox="0 0 920 600" role="group" aria-live="polite"></svg>
 <footer><p id="note"></p><a id="download" href="CADAIF-Windows.exe" download></a></footer>
 </main>
 <script>
 const pages=@PAGES@;
-const pictures=@PICTURES@;
 const el=id=>document.getElementById(id);
 let lang="en",view="start";
-const captions=[["start","Set up","Kurulum"],["install","Connect","Bağlantı"],["done","Done","Hazır"],["update","Update","Güncelleme"],["work","Excel takeoff","Excel metrajı"],["pdf","PDF review","PDF kontrolü"],["gpt","ChatGPT","ChatGPT"],["gptwait","Restart","Yeniden aç"],["help","Help","Yardım"],["lt","AutoCAD LT","AutoCAD LT"]];
-function scale(){el("screen").style.transform="scale("+el("frame").clientWidth/904+")"}
+const captions=[["start","Set up","Kurulum"],["install","Connect","Bağlantı"],["done","Done","Hazır"],["update","Update","Güncelleme"],["updating","Approve","Onay"],["work","Excel takeoff","Excel metrajı"],["pdf","PDF review","PDF kontrolü"],["gpt","ChatGPT","ChatGPT"],["gptwork","Installing","Yükleme"],["gptwait","Restart","Yeniden aç"],["gpthelp","ChatGPT help","ChatGPT yardımı"],["help","Help","Yardım"],["lt","AutoCAD LT","AutoCAD LT"]];
 function render(){
     const tr=lang==="tr";
     document.documentElement.lang=lang;
     el("heading").textContent=tr?"Windows uygulaması önizlemesi":"Windows app preview";
-    el("note").textContent=tr?"Bu ekranlar yalnızca önizlemedir. Üstteki sekmelerle gezinin. Kurulum için Windows uygulamasını açın.":"Use the tabs to preview each screen. Open the Windows app to set up your actual project.";
+    el("note").textContent=tr?"Bu ekranlar yalnızca önizlemedir. Kurulum için Windows uygulamasını açın.":"These screens are only a preview. Open the Windows app to set up your project.";
     el("download").textContent=tr?"Windows uygulamasını indir":"Download Windows app";
     for (const id of ["en","tr"])el(id).setAttribute("aria-pressed",id===lang);
     el("views").replaceChildren(...captions.map(([id,enText,trText])=>{
@@ -72,18 +50,9 @@ function render(){
         b.onclick=()=>{view=id;render();el("tab-"+id).focus({preventScroll:true})};
         return b;
     }));
-    el("screen").className=view;
-    el("screen").replaceChildren(...pages[lang+"-"+view].map(item=>{
-        const img=item.Style==="logo"||item.Style==="plan";
-        const box=document.createElement(img?"img":"div");
-        box.className=item.Style;
-        if(img){box.src=pictures[item.Style==="logo"?"brand":lang];box.alt=item.Style==="logo"?"":"A-101"}
-        else {box.textContent=item.Text}
-        Object.assign(box.style,{left:item.X+"px",top:item.Y+"px",width:item.W+"px",height:item.H+"px"});
-        return box;
-    }));
-    scale();
+    // Our own compiled screens, not outside content.
+    el("screen").innerHTML=pages[lang+"-"+view];
 }
 for(const id of ["en","tr"])el(id).onclick=()=>{lang=id;render()};
-addEventListener("resize",scale);render();
+render();
 </script></body></html>

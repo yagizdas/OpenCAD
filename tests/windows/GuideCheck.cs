@@ -2,7 +2,6 @@
 using System;
 using System.IO;
 using System.IO.Compression;
-using System.Web.Script.Serialization;
 using Insaat;
 
 class GuideCheck {
@@ -85,6 +84,24 @@ class GuideCheck {
             catch (InvalidDataException) {}
     }
 
+    // The same drawing code as the app, written as an image for review.
+    static string Drawing(Guide guide,string page,System.Collections.Generic.List<Item> items) {
+        var ink=new SvgInk();
+        ink.Box(0,0,Guide.Width,Guide.Height,0,Look.Paper);
+        var progress=guide.Steps(page);
+        if (guide.Waiting(page)) progress.Door=.3f;
+        ink.Begin(Guide.PanelEdge,Guide.PanelEdge);
+        Look.Plan(ink,Guide.PanelWidth,Guide.Height-2*Guide.PanelEdge,progress);
+        ink.End();
+        foreach (var item in items) {
+            Check(Look.Known(item.Style),"Unknown style "+item.Style);
+            ink.Begin(item.X,item.Y);
+            Look.Draw(ink,item.Style,item.Text,item.W,item.H);
+            ink.End();
+        }
+        return ink.ToString();
+    }
+
     static void Main(string[] args) {
         string storage=Path.Combine(args[0],"preferences");
         if (args[1]=="verify") {
@@ -128,13 +145,17 @@ class GuideCheck {
             Check(p.Request(imported,"excel").Contains(imported),"Prompt doesn't name the copy");
             Check(p.Request(Project.Sample,"excel").Contains("Takeoffs"),"Missing Excel destination");
             Check(p.Request("a.pdf","pdf").Contains("a.pdf"),"Missing PDF filename");
-            var guide=new Guide { Lang=lang, PathText=next, Original=Project.Sample, Selection=Project.Sample };
-            var serializer=new JavaScriptSerializer();
+            var guide=new Guide { Lang=lang, PathText=@"C:\Users\Demo\Documents\CADAIF", Original=Project.Sample, Selection=Project.Sample };
             foreach (string page in new[]{"start","install","help","lt","done","update","updating","gpt","gptwork","gptwait","gpthelp","work","pdf"}) {
                 if (page=="pdf") guide.Original=guide.Selection="A-104.pdf";
-                guide.Version="1.2.0"; guide.Latest="1.3.0";
+                guide.Latest=Project.Latest().ToString(); guide.Version=page.StartsWith("updat")?"1.5.0":guide.Latest;
                 guide.Verified=page=="done"||page.StartsWith("updat")||page=="work"||page=="pdf";
                 guide.Gpt=page.StartsWith("gpt");
+                guide.Outdated=page.StartsWith("updat");
+                guide.Notice=page=="gptwork"?guide.T("2 of 3: Installing Python tools…","2/3: Python araçları kuruluyor…"):
+                    page=="help"||page=="gpthelp"||page=="lt"||page=="work"||page=="gpt"?guide.T(
+                        "Copied. Open a chat in Claude Desktop, press Ctrl+V and send when ready.",
+                        "Kopyalandı. Claude Desktop’ta sohbet açın, Ctrl+V ile yapıştırıp hazır olduğunuzda gönderin."):null;
                 var items=guide.Page(page);
                 foreach(var element in items) {
                     Check(element.X>=0 && element.X+element.W<=Guide.Width &&
@@ -145,7 +166,7 @@ class GuideCheck {
                                   element.Y+element.H<=other.Y || element.Y>=other.Y+other.H,
                                 "Two actions overlap");
                 }
-                File.WriteAllText(Path.Combine(args[0],lang+"-"+page+".json"),serializer.Serialize(items));
+                File.WriteAllText(Path.Combine(args[0],lang+"-"+page+".svg"),Drawing(guide,page,items));
             }
         }
         Console.WriteLine("Windows assembly verified for English and Turkish setup, resume, import and request creation.");

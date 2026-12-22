@@ -1,0 +1,34 @@
+# Run the tests and open the real app on Windows, which the Mac build cannot do.
+name: Windows
+on:
+  push:
+    branches: [main, live-autocad]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: npm ci
+      - run: python scripts/build_release.py
+      - name: Open the app and look at it
+        shell: pwsh
+        run: ./tests/windows/look.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: screens }
