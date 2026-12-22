@@ -47,7 +47,12 @@ function Desktop($name) {
 function Find($name) {
     $root = $auto::FromHandle((Window))
     $match = New-Object System.Windows.Automation.PropertyCondition $auto::NameProperty, $name
-    $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $match)
+    $found = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $match)
+    if ($found) { return $found }
+    # The two app cards carry a second line.
+    $all = [System.Windows.Automation.Condition]::TrueCondition
+    $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $all) |
+        Where-Object { $_.Current.Name -match "^$([regex]::Escape($name))\W+One " } | Select-Object -First 1
 }
 function Await($name, $seconds) {
     for ($i = 0; $i -lt $seconds; $i++) { if (Find $name) { return }; Start-Sleep 1 }
@@ -88,7 +93,7 @@ try {
     Desktop "2b-folder"
     [void][Win]::PostMessage($picker, 0x10, 0, 0)
     Start-Sleep 1
-    Click "Claude. One approval in the app"; Save "3-no-claude-help"
+    Click "Claude"; Save "3-no-claude-help"
     Click "Copy extension file path"; Save "4-copied"
     Click "Back"; Save "5-install"
     Click "Already installed? Try the sample"; Save "6-work"
