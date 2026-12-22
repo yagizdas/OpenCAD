@@ -247,3 +247,18 @@ def test_sheet_says_what_fits():
     doc.units = 0
     with pytest.raises(ValueError, match="unit"):
         create_sheet(doc, {"name": "T"})
+
+
+async def test_reviewer_agent_can_only_read(router):
+    import json
+
+    from insaat_autocad_mcp.server import create_server
+
+    root = Path(__file__).resolve().parents[1] / "claude_workspace_template"
+    server = next(iter(json.loads((root / ".mcp.json").read_text())["mcpServers"]))
+    head = (root / ".claude/agents/drawing-reviewer.md").read_text().split("---")[1]
+    line = next(x for x in head.splitlines() if x.startswith("tools: "))
+    allowed = set(line.removeprefix("tools: ").split(", ")) - {"Read"}
+    tools = await create_server(router.ws.config).list_tools()
+    safe = {f"mcp__{server}__{t.name}" for t in tools if t.annotations.read_only_hint}
+    assert allowed and allowed <= safe

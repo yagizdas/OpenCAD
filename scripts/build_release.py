@@ -136,6 +136,7 @@ def main():
             ".mcp.json",
             "CLAUDE.md",
             ".claude/skills/aec-autocad-copilot/SKILL.md",
+            ".claude/agents/drawing-reviewer.md",
         ):
             if not (sample / file).stat().st_size:
                 raise RuntimeError(f"Missing sample {file}")
