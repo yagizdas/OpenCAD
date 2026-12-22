@@ -23,23 +23,25 @@ BUNDLE = "cadaif.mcpb"
 
 
 def icon():
+    """A crane hanging the moon, in charcoal on paper. Thick enough to read at 16 pixels."""
+    paper, coal, light, sky = "#e9e3d4", "#22211e", "#f7f3e9", "#86b4db"
     canvas = Image.new("RGBA", (1024, 1024))
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((0, 0, 1023, 1023), radius=210, fill="#102b46")
-    for x in range(192, 865, 80):
-        draw.line((x, 100, x, 924), fill="#235170", width=4)
-        draw.line((100, x, 924, x), fill="#235170", width=4)
-    ice = "#eaf7ff"
-    draw.rectangle((166, 166, 858, 858), outline=ice, width=49)
-    for coords in [
-        (190, 506, 524, 506),
-        (500, 181, 500, 630),
-        (500, 810, 500, 847),
-        (673, 506, 836, 506),
-    ]:
-        draw.line(coords, fill=ice, width=48)
-    draw.line((500, 810, 680, 810), fill="#64e3c3", width=29)
-    draw.arc((320, 630, 680, 990), 270, 360, fill="#64e3c3", width=19)
+    draw.rounded_rectangle((0, 0, 1023, 1023), radius=210, fill=paper)
+    draw.ellipse((410, 330, 930, 850), fill=sky)
+    draw.line((70, 300, 954, 292), fill=coal, width=62)
+    draw.line((300, 118, 292, 960), fill=coal, width=74)
+    draw.line((300, 118, 96, 296), fill=coal, width=26)
+    draw.line((300, 118, 800, 286), fill=coal, width=26)
+    draw.rectangle((70, 300, 190, 420), fill=coal)
+    draw.line((670, 300, 670, 430), fill=coal, width=26)
+    draw.ellipse((510, 420, 834, 744), fill=light, outline=coal, width=40)
+    for x, y, r in ((625, 545, 34), (735, 590, 24), (655, 655, 28)):
+        draw.ellipse((x - r, y - r, x + r, y + r), fill="#b9b3a3")
+    # The planet, cut to the rounded corners.
+    planet = Image.new("RGBA", canvas.size)
+    ImageDraw.Draw(planet).ellipse((-560, 880, 1440, 2880), fill=coal)
+    canvas = Image.composite(Image.alpha_composite(canvas, planet), canvas, canvas.getchannel("A"))
     small = canvas.resize((512, 512), Image.Resampling.LANCZOS)
     small.quantize(128, method=Image.Quantize.FASTOCTREE).save(ROOT / "icon.png", optimize=True)
 
@@ -53,7 +55,9 @@ async def verify_entry_point(bundle, folder):
     extracted = folder / "extension check"
     with ZipFile(bundle) as archive:
         archive.extractall(extracted)
-    entry = json.loads((extracted / "manifest.json").read_text(encoding="utf-8"))["server"]["entry_point"]
+    entry = json.loads((extracted / "manifest.json").read_text(encoding="utf-8"))["server"][
+        "entry_point"
+    ]
     transport = StdioServerParameters(
         command=sys.executable,
         args=["-I", "-B", str(extracted / entry)],

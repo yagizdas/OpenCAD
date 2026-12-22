@@ -93,12 +93,9 @@ class GuideCheck {
     // The same drawing code as the app, written as an image for review.
     static string Drawing(Guide guide,string page,System.Collections.Generic.List<Item> items) {
         var ink=new SvgInk();
-        ink.Box(0,0,Guide.Width,Guide.Height,0,Look.Paper);
         var progress=guide.Steps(page);
-        if (guide.Waiting(page)) progress.Door=.3f;
-        ink.Begin(Guide.PanelEdge,Guide.PanelEdge);
-        Look.Plan(ink,Guide.PanelWidth,Guide.Height-2*Guide.PanelEdge,progress);
-        ink.End();
+        if (guide.Waiting(page)) { progress.Lift=.13f; progress.Swing=.05f; }
+        Look.Scene(ink,Guide.PanelWidth,Guide.Height,progress);
         foreach (var item in items) {
             Check(Look.Known(item.Style),"Unknown style "+item.Style);
             ink.Begin(item.X,item.Y);
@@ -126,6 +123,9 @@ class GuideCheck {
         string worker=Project.WorkerFolder(roaming);
         Check(File.Exists(Path.Combine(worker,"PackageContents.xml")) &&
             File.ReadAllText(Path.Combine(worker,"Contents","mcp_dispatch.lsp")).Contains("c:INSAAT"),"Worker incomplete");
+        var backdrop=new SvgInk();
+        Look.Backdrop(backdrop,Guide.Width,Guide.Height);
+        File.WriteAllText(Path.Combine(args[0],"backdrop.svg"),backdrop.ToString());
         CheckUpdate(args[0]);
         CheckChatGpt(args[0]);
         foreach(string lang in new[] {"en","tr"}) {

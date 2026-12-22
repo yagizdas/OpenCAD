@@ -12,8 +12,8 @@ namespace Insaat {
 
     public sealed class Guide {
         public const int Width=920, Height=600;
-        // The setup plan, then one column of content beside it.
-        public const int PanelEdge=14, PanelWidth=318, Left=372, Column=508, Half=248, Second=632, End=880;
+        // The building site, then one column of content beside it.
+        public const int PanelWidth=350, Left=372, Column=508, Half=248, Second=632, End=880;
         public string Lang, PathText, Selection, Original, Notice, Version="", Latest="";
         public bool Verified, Outdated, Gpt;
         // The AI app that is not on screen: "" when not connected, "old" when it needs an update, or "ready".
@@ -28,7 +28,8 @@ namespace Insaat {
         string UpdateClaude { get { return T("Update Claude","Claude’u güncelle"); } }
 
         void Add(string style, string text, int x, int y, int w, int h, string action="") {
-            items.Add(new Item(style,text,x,y,w,h,action));
+            int over=Look.IsBoxed(style)?Look.Over:0;
+            items.Add(new Item(style,text,x-over,y-over,w+over*2,h+over*2,action));
         }
         void Right(string type, string text, int y, int h, string action="") {
             Add(type,text,Left,y,Column,h,action);
@@ -42,9 +43,9 @@ namespace Insaat {
             if (right.Length>0) Add("linkRight",right,Second,26,Half,36,rightAction);
         }
 
-        // Which rooms of the setup plan are finished.
+        // Which steps are finished.
         public Progress Steps(string view) {
-            return new Progress { Done=Verified?3:view=="start"?0:1, Door=Verified?1:0,
+            return new Progress { Done=Verified?3:view=="start"?0:1, Lift=Verified?1:0,
                 Folder=T("Folder","Klasör"), Connect=T("Connect","Bağlantı"), Ready=T("Ready","Hazır"),
                 Version=T("Version ","Sürüm ")+(Version==""?Latest:Version) };
         }
@@ -53,9 +54,8 @@ namespace Insaat {
         public List<Item> Page(string view) {
             items.Clear();
             if (view == "start") {
-                Add("switch","",End-182,24,182,38);
-                Add(Lang=="en"?"picked":"plain","English",End-179,27,88,32,"en");
-                Add(Lang=="tr"?"picked":"plain","Türkçe",End-91,27,88,32,"tr");
+                Add(Lang=="en"?"picked":"plain","English",End-172,26,80,34,"en");
+                Add(Lang=="tr"?"picked":"plain","Türkçe",End-80,26,80,34,"tr");
                 Right("title",T("Set up CADAIF","CADAIF’ı kurun"),92,44);
                 Right("body",T("Connect your AI app to your drawings. A sample villa is included, so you can try it straight away.",
                     "Yapay zekâ uygulamanızı çizimlerinize bağlayın. Hemen deneyebilmeniz için örnek bir villa da hazır."),142,52);

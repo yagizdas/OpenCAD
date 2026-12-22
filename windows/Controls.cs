@@ -18,7 +18,24 @@ namespace Insaat {
         }
         public static Color Color(int rgb) { return System.Drawing.Color.FromArgb(rgb>>16&255,rgb>>8&255,rgb&255); }
 
-        public override void Box(float x, float y, float w, float h, float r, int fill, int line=None, float width=1) {
+        static Color Color(int rgb, float alpha) { return System.Drawing.Color.FromArgb((int)Math.Round(alpha*255),Color(rgb)); }
+
+        public override void Paper(float w, float h, int top, int bottom) {
+            using (var brush=new LinearGradientBrush(new RectangleF(0,-1,w,h+2),Color(top),Color(bottom),90f)) g.FillRectangle(brush,0,0,w,h);
+            const int tile=192;
+            var chance=new Random(7);
+            using (var grain=new Bitmap(tile,tile)) {
+                for (int y=0;y<tile;y++) for (int x=0;x<tile;x++) {
+                    int dark=chance.Next(100);
+                    grain.SetPixel(x,y,dark<4?Color(Look.Coal,.13f):dark<62?Color(Look.Coal,chance.Next(1,8)/200f):Color(Look.Light,chance.Next(2,14)/100f));
+                }
+                var state=g.Save();
+                g.ResetTransform();
+                using (var brush=new TextureBrush(grain)) g.FillRectangle(brush,g.VisibleClipBounds);
+                g.Restore(state);
+            }
+        }
+        public override void Box(float x, float y, float w, float h, float r, int fill, int line=None, float width=1, float alpha=1) {
             r=Math.Min(r,Math.Min(w,h)/2);
             using (var path=new GraphicsPath()) {
                 if (r<=0) path.AddRectangle(new RectangleF(x,y,w,h));
@@ -30,23 +47,20 @@ namespace Insaat {
                     path.AddArc(x,y+h-d,d,d,90,90);
                     path.CloseFigure();
                 }
-                if (fill!=None) using (var brush=new SolidBrush(Color(fill))) g.FillPath(brush,path);
-                if (line!=None) using (var pen=new Pen(Color(line),width)) g.DrawPath(pen,path);
+                if (fill!=None) using (var brush=new SolidBrush(Color(fill,alpha))) g.FillPath(brush,path);
+                if (line!=None) using (var pen=new Pen(Color(line,alpha),width)) g.DrawPath(pen,path);
             }
         }
-        public override void Line(float x, float y, float x2, float y2, int color, float width, bool round=false) {
-            using (var pen=new Pen(Color(color),width)) {
-                if (round) pen.StartCap=pen.EndCap=LineCap.Round;
-                g.DrawLine(pen,x,y,x2,y2);
-            }
-        }
-        public override void Arc(float cx, float cy, float r, float start, float sweep, int color, float width) {
-            using (var pen=new Pen(Color(color),width)) g.DrawArc(pen,cx-r,cy-r,r*2,r*2,start,sweep);
+        public override void Stroke(float[] points, int color, float width, float alpha=1) {
+            var path=new PointF[points.Length/2];
+            for (int i=0;i<path.Length;i++) path[i]=new PointF(points[i*2],points[i*2+1]);
+            using (var pen=new Pen(Color(color,alpha),width) { StartCap=LineCap.Round, EndCap=LineCap.Round, LineJoin=LineJoin.Round })
+                g.DrawLines(pen,path);
         }
         public override void Text(string text, float x, float y, float w, float h, float size, bool strong,
-            int color, int align=0, bool top=false, bool wrap=true, bool underline=false) {
+            int color, int align=0, bool top=false, bool wrap=true, bool underline=false, bool serif=false) {
             if (String.IsNullOrEmpty(text)) return;
-            using (var font=new Font(strong?"Segoe UI Semibold":"Segoe UI",size,underline?FontStyle.Underline:FontStyle.Regular,GraphicsUnit.Pixel))
+            using (var font=new Font(serif?"Georgia":strong?"Segoe UI Semibold":"Segoe UI",size,underline?FontStyle.Underline:FontStyle.Regular,GraphicsUnit.Pixel))
             using (var brush=new SolidBrush(Color(color)))
             using (var format=new StringFormat(StringFormat.GenericTypographic)) {
                 format.Alignment=align==0?StringAlignment.Near:align==1?StringAlignment.Center:StringAlignment.Far;
@@ -58,16 +72,38 @@ namespace Insaat {
         }
     }
 
+    // The still part of the scene. Each control repaints its own piece, so it seems transparent.
+    static class Sheet {
+        static Bitmap image;
+        public static void Prepare(Size size, float scale) {
+            image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (var g=Graphics.FromImage(image)) {
+                var ink=new GdiInk(g,scale);
+                g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+                Look.Backdrop(ink,size.Width/scale,size.Height/scale);
+            }
+        }
+        public static void Paint(Graphics g, Point at, Size size) {
+            var state=g.Save();
+            g.InterpolationMode=InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode=PixelOffsetMode.Half;
+            g.DrawImage(image,new Rectangle(Point.Empty,size),new Rectangle(at,size),GraphicsUnit.Pixel);
+            g.Restore(state);
+        }
+        public static void Paint(Graphics g, Control control) { Paint(g,control.Location,control.Size); }
+    }
+
     sealed class TextTile : Label {
         readonly string style;
         readonly float scale;
         public TextTile(string style, float scale) {
             this.style=style; this.scale=scale;
             AutoSize=false; UseMnemonic=false;
-            BackColor=GdiInk.Color(Look.Paper);
+            BackColor=GdiInk.Color(Look.PaperTop);
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
         }
         protected override void OnPaint(PaintEventArgs e) {
+            Sheet.Paint(e.Graphics,this);
             Look.Draw(new GdiInk(e.Graphics,scale),style,Text,Width/scale,Height/scale);
         }
     }
@@ -79,7 +115,7 @@ namespace Insaat {
         public ActionButton(string style, float scale) {
             this.style=style; this.scale=scale;
             Cursor=Cursors.Hand; UseMnemonic=false;
-            BackColor=GdiInk.Color(style=="plain"||style=="picked"?Look.Mist:Look.Paper);
+            BackColor=GdiInk.Color(Look.PaperTop);
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
         }
         protected override void OnMouseEnter(EventArgs e) { hot=true; Invalidate(); base.OnMouseEnter(e); }
@@ -87,33 +123,34 @@ namespace Insaat {
         protected override void OnMouseDown(MouseEventArgs e) { down=e.Button==MouseButtons.Left; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down=false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnPaint(PaintEventArgs e) {
-            e.Graphics.Clear(BackColor);
+            Sheet.Paint(e.Graphics,this);
             Look.Draw(new GdiInk(e.Graphics,scale),style,Text,Width/scale,Height/scale,hot,down,Focused && ShowFocusCues);
         }
     }
 
-    // The plan moves only to show a finished step, or that the app is waiting for something.
-    sealed class PlanView : Control {
+    // The crane moves only while the app is waiting, and once more to hang the moon at the end.
+    sealed class SceneView : Control {
         readonly Timer clock=new Timer { Interval=30 };
         readonly float scale;
         Progress progress;
         bool waiting;
         int ticks;
-        public PlanView(float scale) {
+        public SceneView(float scale) {
             this.scale=scale;
             TabStop=false;
             AccessibleRole=AccessibleRole.Graphic;
-            BackColor=GdiInk.Color(Look.Paper);
+            BackColor=GdiInk.Color(Look.PaperTop);
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
             SetStyle(ControlStyles.Selectable,false);
             clock.Tick+=(s,e)=>Step();
         }
         public void Show(Progress next, bool wait) {
-            float door=progress.Door;
+            float lift=progress.Lift, swing=progress.Swing;
             bool still=!SystemInformation.IsMenuAnimationEnabled || SystemInformation.TerminalServerSession;
             progress=next;
             waiting=wait && !still;
-            progress.Door=still?next.Done>2?1:0:door;
+            progress.Lift=still?next.Lift:lift;
+            progress.Swing=still?0:swing;
             AccessibleName=next.Done>2?next.Ready:next.Done>0?next.Connect:next.Folder;
             clock.Enabled=!still;
             Invalidate();
@@ -122,16 +159,25 @@ namespace Insaat {
             float target=progress.Done>2?1:0;
             if (waiting && target==0) {
                 ticks++;
-                progress.Door=.17f*(1-(float)Math.Cos(ticks*.07));
+                if (ticks%9==0) progress.Hand=(progress.Hand+1)%4; // Redrawn by hand, a few times a second
+                Ease(.07f*(1-(float)Math.Cos(ticks*.035)),.06f*(float)Math.Sin(ticks*.052),.12f);
             } else {
                 ticks=0;
-                progress.Door+=(target-progress.Door)*.16f;
-                if (Math.Abs(target-progress.Door)<.005f) { progress.Door=target; clock.Stop(); }
+                Ease(target,0,.055f);
+                if (Math.Abs(target-progress.Lift)<.002f && Math.Abs(progress.Swing)<.002f) {
+                    progress.Lift=target; progress.Swing=0;
+                    clock.Stop();
+                }
             }
             Invalidate();
         }
+        void Ease(float lift, float swing, float pace) {
+            progress.Lift+=(lift-progress.Lift)*pace;
+            progress.Swing+=(swing-progress.Swing)*pace;
+        }
         protected override void OnPaint(PaintEventArgs e) {
-            Look.Plan(new GdiInk(e.Graphics,scale),Width/scale,Height/scale,progress);
+            Sheet.Paint(e.Graphics,this);
+            Look.Scene(new GdiInk(e.Graphics,scale),Width/scale,Height/scale,progress);
         }
         protected override void Dispose(bool disposing) {
             if (disposing) clock.Dispose();
@@ -148,12 +194,15 @@ namespace Insaat {
         // Without this, Windows stretches the window like a photo on high-resolution screens.
         public static void SharpText() { SetProcessDPIAware(); }
 
-        // Windows 11 can match the title bar to the page. Earlier versions ignore the request.
+        // Match the title bar to the paper. Only Windows 11 can, and earlier versions ignore the request.
         public static void TitleBar(IntPtr window) {
-            int color=0xFFFFFF;
-            try { DwmSetWindowAttribute(window,35,ref color,4); }
-            catch (DllNotFoundException) {}
+            int paper=Bgr(Look.PaperTop), text=Bgr(Look.Coal);
+            try {
+                DwmSetWindowAttribute(window,35,ref paper,4);
+                DwmSetWindowAttribute(window,36,ref text,4);
+            } catch (DllNotFoundException) {}
         }
+        static int Bgr(int rgb) { return (rgb&255)<<16|rgb&0xFF00|rgb>>16; }
 
         // The current Windows folder window. Null when the person cancels.
         public static string PickFolder(IWin32Window owner, string title, string start) {

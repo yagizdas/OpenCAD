@@ -54,6 +54,7 @@ def walkthrough(build):
         for lang in ("en", "tr")
         for screen in SCREENS
     }
+    pages["backdrop"] = (build / "backdrop.svg").read_text(encoding="utf-8-sig")
     html = (ROOT / "windows/preview.html").read_text(encoding="utf-8")
     html = html.replace("@PAGES@", json.dumps(pages).replace("<", "\\u003c"))
     preview = build / "Windows-Preview.html"

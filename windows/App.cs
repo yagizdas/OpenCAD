@@ -18,7 +18,7 @@ namespace Insaat {
         readonly Timer poll = new Timer { Interval=1250 };
         readonly ToolTip tip = new ToolTip();
         readonly float scale;
-        readonly PlanView plan;
+        readonly SceneView plan;
         Project current;
         string view;
 
@@ -46,10 +46,11 @@ namespace Insaat {
             using (var g=Graphics.FromHwnd(IntPtr.Zero))
                 scale=Math.Min(g.DpiX/96f,Math.Min((room.Width-20f)/Guide.Width,(room.Height-60f)/Guide.Height));
             ClientSize=new Size(Px(Guide.Width),Px(Guide.Height));
-            BackColor=GdiInk.Color(Look.Paper);
+            BackColor=GdiInk.Color(Look.PaperTop);
             DoubleBuffered=true;
-            plan=new PlanView(scale);
-            plan.SetBounds(Px(Guide.PanelEdge),Px(Guide.PanelEdge),Px(Guide.PanelWidth),Px(Guide.Height-2*Guide.PanelEdge));
+            Sheet.Prepare(ClientSize,scale);
+            plan=new SceneView(scale);
+            plan.SetBounds(0,0,Px(Guide.PanelWidth),ClientSize.Height);
             Controls.Add(plan);
             guide.Latest=Project.Latest().ToString();
             guide.Lang=CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="tr"?"tr":"en";
@@ -75,6 +76,8 @@ namespace Insaat {
             };
             ShowPage(current==null?"start":guide.Verified && guide.Outdated?"update":Home());
         }
+
+        protected override void OnPaintBackground(PaintEventArgs e) { Sheet.Paint(e.Graphics,Point.Empty,ClientSize); }
 
         int Px(float value) { return (int)Math.Round(value*scale); }
 
@@ -182,7 +185,7 @@ namespace Insaat {
             for (int i=Controls.Count-1;i>=0;i--)
                 if (Controls[i]!=plan) Controls[i].Dispose();
             plan.Show(guide.Steps(view),guide.Waiting(view));
-            Control backdrop=null, main=null;
+            Control main=null;
             int order=0;
             foreach (var item in guide.Page(view)) {
                 Control control;
@@ -195,11 +198,9 @@ namespace Insaat {
                 if (item.Style=="choice") control.AccessibleName=item.Text.Replace("\n",". ");
                 control.TabIndex=order++;
                 if (item.Style=="field") tip.SetToolTip(control,item.Text);
-                if (item.Style=="switch") backdrop=control;
                 control.SetBounds(Px(item.X),Px(item.Y),Px(item.X+item.W)-Px(item.X),Px(item.Y+item.H)-Px(item.Y));
                 Controls.Add(control);
             }
-            if (backdrop!=null) backdrop.SendToBack();
             ActiveControl=main;
             if (current!=null && (!guide.Verified || current.PendingId!=null) && next!="lt" && next!="start" && next!="gptwork") poll.Start();
             ResumeLayout();

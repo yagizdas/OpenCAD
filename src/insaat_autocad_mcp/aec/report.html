@@ -4,11 +4,11 @@
 <title>CADAIF</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#10263b;--soft:#4d6678;--line:#d3dee5;--ice:#ebf3f8;--green:#086859;--amber:#b45f06;--red:#b3261e;--blue:#144d72}
-body{margin:0;color:var(--ink);background:#f4f7f9;font:15px/1.45 "Segoe UI","Avenir Next",Arial,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
-header{background:var(--ink);color:#fff;padding:16px 24px;display:flex;gap:12px 40px;align-items:center;flex-wrap:wrap}
-h1{font-size:20px;margin:0;margin-right:auto;overflow-wrap:anywhere}
-.fact{font-size:13px;color:#abe3df}.fact b{display:block;color:#fff;font-size:20px;font-variant-numeric:tabular-nums}
+:root{--ink:#22211e;--soft:#565247;--line:#d3ccba;--ice:#dbe7f0;--green:#086859;--amber:#a65805;--red:#b3261e;--blue:#1d588f}
+body{margin:0;color:var(--ink);background:#ece7da;font:15px/1.45 "Segoe UI","Avenir Next",Arial,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
+header{background:linear-gradient(#ece7da,#e3dcca);border-bottom:3px solid var(--ink);padding:16px 24px;display:flex;gap:12px 40px;align-items:center;flex-wrap:wrap}
+h1{font:400 28px/1.2 Georgia,serif;margin:0;margin-right:auto;overflow-wrap:anywhere}
+.fact{font-size:13px;color:var(--soft)}.fact b{display:block;color:var(--ink);font:400 23px/1.25 Georgia,serif;font-variant-numeric:tabular-nums}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 #stage{position:relative;overflow:hidden;background:#fff;min-height:320px;touch-action:none;cursor:grab}
 #stage.drag{cursor:grabbing}
@@ -21,24 +21,24 @@ svg{width:100%;height:100%;display:block}
 .room.changed,.room.renamed{fill:#d98208;stroke:var(--amber);fill-opacity:.32}
 .room:hover{fill-opacity:.35}.room.on{fill-opacity:.55;stroke-width:3}
 #tools{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
-button{font:600 14px inherit;font-family:inherit;color:var(--blue);background:#fff;border:1px solid #a3bdcf;border-radius:6px;padding:8px 13px;cursor:pointer}
+button{font:600 14px inherit;font-family:inherit;color:var(--blue);background:#fff;border:1.5px solid var(--ink);padding:8px 13px;cursor:pointer}
 button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
-button:focus-visible,tr:focus-visible{outline:3px solid #d7801b;outline-offset:-2px}
-aside{border-left:1px solid var(--line);background:#fff;overflow:auto;padding:18px 0}
-aside h2{font-size:16px;margin:0 20px 10px}
-.note{margin:0 20px 14px;padding:10px 12px;background:#fdf1e0;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+button:focus-visible,tr:focus-visible{outline:3px solid var(--blue);outline-offset:-2px}
+aside{border-left:1px solid var(--line);background:#f7f3e9;overflow:auto;padding:18px 0}
+aside h2{font:400 21px/1.25 Georgia,serif;margin:0 20px 10px}
+.note{margin:0 20px 14px;padding:10px 12px;background:#fbeed3;font-size:14px;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:13px;color:var(--soft);font-weight:600;text-align:right;padding:6px 8px}
 td{padding:10px 8px;border-top:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:20px;white-space:normal;overflow-wrap:anywhere}
 th:last-child,td:last-child{padding-right:20px}
-tbody tr{cursor:pointer}tbody tr:hover{background:#f6fafc}tbody tr.on{background:var(--ice)}
+tbody tr{cursor:pointer}tbody tr:hover{background:#efe9da}tbody tr.on{background:var(--ice)}
 td small{display:block;color:var(--amber)}
 .up{color:var(--green)}.down{color:var(--red)}
 tfoot td{font-weight:700;border-top:2px solid var(--ink)}
 .foot{margin:16px 20px 0;font-size:13px;color:var(--soft)}
 @media(max-width:860px){body{height:auto}main{grid-template-columns:1fr}#stage{height:62vw}aside{border:0}}
-@media print{body{height:auto;background:#fff}main{display:block}#tools{display:none}#stage{height:150mm}header{color:#000;background:none}.fact,.fact b{color:#000}}
+@media print{body{height:auto;background:#fff}main{display:block}#tools{display:none}#stage{height:150mm}header{background:none}}
 </style></head>
 <body><header><h1 id="title"></h1><div id="facts" style="display:contents"></div></header>
 <main><div id="stage"><svg id="svg" viewBox="0 0 1000 750"><g id="view"></g></svg><div id="tools"></div></div>
