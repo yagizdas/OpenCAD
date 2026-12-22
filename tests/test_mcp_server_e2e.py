@@ -136,7 +136,7 @@ async def test_turkish_client_setup(tmp_path):
     book = load_workbook(project / "sample_takeoff.xlsx")
     assert book.active["A1"].value == "Kategori"
     assert book.active["B3"].value == "A-ODA" and book.active["F3"].value == 83.6
-    cfg = json.loads((project / ".mcp.json").read_text())["mcpServers"]["insaat-cad"]
+    cfg = json.loads((project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["insaat-cad"]
     async with mcp.Client(mcp.StdioServerParameters(**cfg, cwd=tmp_path)) as client:
         status = await client.call_tool("cad_status")
         assert status.structured_content["workspace"] == [str(project)]

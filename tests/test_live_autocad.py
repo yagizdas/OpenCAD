@@ -255,8 +255,8 @@ async def test_reviewer_agent_can_only_read(router):
     from insaat_autocad_mcp.server import create_server
 
     root = Path(__file__).resolve().parents[1] / "claude_workspace_template"
-    server = next(iter(json.loads((root / ".mcp.json").read_text())["mcpServers"]))
-    head = (root / ".claude/agents/drawing-reviewer.md").read_text().split("---")[1]
+    server = next(iter(json.loads((root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]))
+    head = (root / ".claude/agents/drawing-reviewer.md").read_text(encoding="utf-8").split("---")[1]
     line = next(x for x in head.splitlines() if x.startswith("tools: "))
     allowed = set(line.removeprefix("tools: ").split(", ")) - {"Read"}
     tools = await create_server(router.ws.config).list_tools()

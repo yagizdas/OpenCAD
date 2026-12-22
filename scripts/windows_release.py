@@ -145,7 +145,7 @@ def build_windows(build, bundle, sample, validator):
             raise RuntimeError("The Windows guide changed bundled code")
         private.extractall(extracted)
     validator("validate", extracted / "manifest.json")
-    manifest = json.loads((extracted / "manifest.json").read_text())
+    manifest = json.loads((extracted / "manifest.json").read_text(encoding="utf-8"))
     server = manifest["server"]
     env = server["mcp_config"]["env"]
     if (

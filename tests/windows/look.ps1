@@ -1,4 +1,5 @@
 ﻿# Click through the real app by its accessible button names and save what Windows shows.
+param($Exe = "dist/CADAIF-Windows.exe")
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type @"
@@ -11,7 +12,7 @@ public static class Win { public struct R { public int L,T,Rt,B; }
 "@
 [void][Win]::SetProcessDPIAware()
 New-Item -ItemType Directory -Force screens | Out-Null
-$app = Start-Process dist/CADAIF-Windows.exe -PassThru
+$app = Start-Process $Exe -PassThru
 $auto = [System.Windows.Automation.AutomationElement]
 function Window {
     for ($i = 0; $i -lt 40; $i++) {

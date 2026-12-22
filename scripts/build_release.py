@@ -53,7 +53,7 @@ async def verify_entry_point(bundle, folder):
     extracted = folder / "extension check"
     with ZipFile(bundle) as archive:
         archive.extractall(extracted)
-    entry = json.loads((extracted / "manifest.json").read_text())["server"]["entry_point"]
+    entry = json.loads((extracted / "manifest.json").read_text(encoding="utf-8"))["server"]["entry_point"]
     transport = StdioServerParameters(
         command=sys.executable,
         args=["-I", "-B", str(extracted / entry)],

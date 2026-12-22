@@ -3,6 +3,8 @@ name: Windows
 on:
   push:
     branches: [main, live-autocad]
+  release:
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +19,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
   app:
+    if: github.event_name != 'release'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -32,3 +35,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screens, path: screens }
+  released:
+    if: github.event_name == 'release'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open the app people download
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download ${{ github.event.release.tag_name }} -p CADAIF-Windows.exe -D dist
+          ./tests/windows/look.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: released-screens, path: screens }

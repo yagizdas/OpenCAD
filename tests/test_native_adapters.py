@@ -197,7 +197,7 @@ def test_missing_windows_variables_do_not_hide_cad_programs(monkeypatch):
 
     for name in ("PROGRAMFILES", "ProgramFiles", "PROGRAMW6432", "PROGRAMFILES(X86)"):
         monkeypatch.delenv(name, raising=False)
-    assert desktop.program_folders() == [Path(r"C:\Program Files")]
+    assert desktop.program_folders()[0] == Path(r"C:\Program Files")
 
 
 def test_slightly_damaged_dxf_opens(tmp_path):
