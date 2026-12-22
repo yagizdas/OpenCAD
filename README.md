@@ -18,7 +18,7 @@
   <a href="installers/PROMPTS.md">Prompts / İstekler</a>
 </p>
 
-![A four-room villa plan drawn with CADAIF, with room areas, doors, windows and grid lines](docs/sample-plan.png)
+<p align="center"><img src="docs/villa.webp" width="660" alt="The sample villa: a flat floor plan rises into a furnished house"></p>
 
 CADAIF gives ChatGPT and Claude the same set of local CAD tools. Describe the job in plain language and get drawings, previews and Excel quantity sheets in your project folder. You can work with DXF files without owning AutoCAD.
 
@@ -33,6 +33,8 @@ CADAIF gives ChatGPT and Claude the same set of local CAD tools. Describe the jo
 - **Tidy layers.** Apply AIA, Turkish (`TR_INSAAT`) or compact ISO 13567 presets, with a preview first.
 - **Review PDFs.** Read redlines and compare two pages.
 - **Edit in your CAD.** On Windows, make live edits in AutoCAD, Civil 3D, ZWCAD or GstarCAD.
+
+![A four-room villa plan drawn with CADAIF, with room areas, doors, windows and grid lines](docs/sample-plan.png)
 
 ![Revision report: changed rooms are coloured on the plan and listed with old and new areas](docs/revision-report.png)
 

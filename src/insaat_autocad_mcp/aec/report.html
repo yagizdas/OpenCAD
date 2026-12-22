@@ -4,16 +4,16 @@
 <title>CADAIF</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#22211e;--soft:#565247;--line:#d3ccba;--ice:#dbe7f0;--green:#086859;--amber:#a65805;--red:#b3261e;--blue:#1d588f}
-body{margin:0;color:var(--ink);background:#ece7da;font:15px/1.45 "Segoe UI","Avenir Next",Arial,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
-header{background:linear-gradient(#ece7da,#e3dcca);border-bottom:3px solid var(--ink);padding:16px 24px;display:flex;gap:12px 40px;align-items:center;flex-wrap:wrap}
-h1{font:400 28px/1.2 Georgia,serif;margin:0;margin-right:auto;overflow-wrap:anywhere}
-.fact{font-size:13px;color:var(--soft)}.fact b{display:block;color:var(--ink);font:400 23px/1.25 Georgia,serif;font-variant-numeric:tabular-nums}
+:root{--ink:#15211c;--soft:#56645e;--line:#d3dbd7;--ice:#d6e3dc;--green:#0b6b4f;--amber:#a65805;--red:#b3261e;--main:#1f4d3d}
+body{margin:0;color:var(--ink);background:#e9edeb;font:15px/1.45 "Segoe UI","Avenir Next",Arial,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr}
+header{border-bottom:1px solid var(--line);padding:16px 24px;display:flex;gap:12px 40px;align-items:center;flex-wrap:wrap}
+h1{font-size:23px;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:0;margin-right:auto;overflow-wrap:anywhere}
+.fact{font-size:13px;color:var(--soft)}.fact b{display:block;color:var(--ink);font-size:20px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
 #stage{position:relative;overflow:hidden;background:#fff;min-height:320px;touch-action:none;cursor:grab}
 #stage.drag{cursor:grabbing}
 svg{width:100%;height:100%;display:block}
-.room{fill:var(--blue);fill-opacity:.1;stroke:var(--blue);stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill-opacity .12s}
+.room{fill:var(--main);fill-opacity:.1;stroke:var(--main);stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill-opacity .12s}
 .room.check{fill:var(--amber);stroke:var(--amber);fill-opacity:.2}
 .room.quiet{fill-opacity:.03;stroke-opacity:.25}
 .room.added{fill:var(--green);stroke:var(--green);fill-opacity:.3}
@@ -21,18 +21,18 @@ svg{width:100%;height:100%;display:block}
 .room.changed,.room.renamed{fill:#d98208;stroke:var(--amber);fill-opacity:.32}
 .room:hover{fill-opacity:.35}.room.on{fill-opacity:.55;stroke-width:3}
 #tools{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
-button{font:600 14px inherit;font-family:inherit;color:var(--blue);background:#fff;border:1.5px solid var(--ink);padding:8px 13px;cursor:pointer}
-button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
-button:focus-visible,tr:focus-visible{outline:3px solid var(--blue);outline-offset:-2px}
-aside{border-left:1px solid var(--line);background:#f7f3e9;overflow:auto;padding:18px 0}
-aside h2{font:400 21px/1.25 Georgia,serif;margin:0 20px 10px}
-.note{margin:0 20px 14px;padding:10px 12px;background:#fbeed3;font-size:14px;overflow-wrap:anywhere}
+button{font:600 14px inherit;font-family:inherit;color:var(--ink);background:#fff;border:1px solid #c6cfca;border-radius:8px;padding:8px 13px;cursor:pointer}
+button[aria-pressed=true]{background:var(--main);color:#fff;border-color:var(--main)}
+button:focus-visible,tr:focus-visible{outline:3px solid var(--main);outline-offset:-2px}
+aside{border-left:1px solid var(--line);background:#fff;overflow:auto;padding:18px 0}
+aside h2{font-size:18px;line-height:1.3;font-weight:600;margin:0 20px 10px}
+.note{margin:0 20px 14px;padding:10px 12px;background:#fbeed3;border-radius:8px;font-size:14px;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:13px;color:var(--soft);font-weight:600;text-align:right;padding:6px 8px}
 td{padding:10px 8px;border-top:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:20px;white-space:normal;overflow-wrap:anywhere}
 th:last-child,td:last-child{padding-right:20px}
-tbody tr{cursor:pointer}tbody tr:hover{background:#efe9da}tbody tr.on{background:var(--ice)}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f1f4f2}tbody tr.on{background:var(--ice)}
 td small{display:block;color:var(--amber)}
 .up{color:var(--green)}.down{color:var(--red)}
 tfoot td{font-weight:700;border-top:2px solid var(--ink)}

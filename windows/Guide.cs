@@ -11,9 +11,9 @@ namespace Insaat {
     }
 
     public sealed class Guide {
-        public const int Width=920, Height=600;
-        // The building site, then one column of content beside it.
-        public const int PanelWidth=350, Left=372, Column=508, Half=248, Second=632, End=880;
+        public const int Width=1000, Height=600;
+        // The model, then one column of content beside it.
+        public const int PanelWidth=440, Left=464, Column=508, Half=248, Second=724, End=972;
         public string Lang, PathText, Selection, Original, Notice, Version="", Latest="";
         public bool Verified, Outdated, Gpt;
         // The AI app that is not on screen: "" when not connected, "old" when it needs an update, or "ready".
@@ -45,7 +45,8 @@ namespace Insaat {
 
         // Which steps are finished.
         public Progress Steps(string view) {
-            return new Progress { Done=Verified?3:view=="start"?0:1, Lift=Verified?1:0,
+            int done=Verified?3:view=="start"?0:1;
+            return new Progress { Done=done, At=done==1?Look.Half:Look.Last, // The first page shows the sample that comes with it
                 Folder=T("Folder","Klasör"), Connect=T("Connect","Bağlantı"), Ready=T("Ready","Hazır"),
                 Version=T("Version ","Sürüm ")+(Version==""?Latest:Version) };
         }
@@ -67,8 +68,8 @@ namespace Insaat {
                 Right("label",T("Which AI app do you use?","Hangi yapay zekâ uygulamasını kullanıyorsunuz?"),354,24);
                 Pair("choice",T("ChatGPT\nOne download and a restart","ChatGPT\nBir indirme, bir yeniden açma"),"prepareGpt",
                     "choice",T("Claude\nOne approval in the app","Claude\nUygulamada tek onay"),"prepare",386,78);
-                Pair("linkCenter",T("Get ChatGPT","ChatGPT’yi indir"),"downloadGpt",
-                    "linkCenter",T("Get Claude Desktop","Claude Desktop’ı indir"),"download",472,34);
+                Add("link",T("Get ChatGPT","ChatGPT’yi indir"),Left+20,468,Half-40,34,"downloadGpt");
+                Add("link",T("Get Claude Desktop","Claude Desktop’ı indir"),Second+20,468,Half-40,34,"download");
                 Right("small",T("Use both? Connect one now and add the other at the end.",
                     "İkisini de mi kullanıyorsunuz? Birini şimdi bağlayın, diğerini en sonda ekleyin."),526,40);
             } else if (view == "gpt") {

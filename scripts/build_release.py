@@ -23,25 +23,26 @@ BUNDLE = "cadaif.mcpb"
 
 
 def icon():
-    """A crane hanging the moon, in charcoal on paper. Thick enough to read at 16 pixels."""
-    paper, coal, light, sky = "#e9e3d4", "#22211e", "#f7f3e9", "#86b4db"
-    canvas = Image.new("RGBA", (1024, 1024))
+    """A room seen as a model from above. Its open side makes it a C, down to 16 pixels."""
+    size = 2048
+    canvas = Image.new("RGBA", (size, size))
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((0, 0, 1023, 1023), radius=210, fill=paper)
-    draw.ellipse((410, 330, 930, 850), fill=sky)
-    draw.line((70, 300, 954, 292), fill=coal, width=62)
-    draw.line((300, 118, 292, 960), fill=coal, width=74)
-    draw.line((300, 118, 96, 296), fill=coal, width=26)
-    draw.line((300, 118, 800, 286), fill=coal, width=26)
-    draw.rectangle((70, 300, 190, 420), fill=coal)
-    draw.line((670, 300, 670, 430), fill=coal, width=26)
-    draw.ellipse((510, 420, 834, 744), fill=light, outline=coal, width=40)
-    for x, y, r in ((625, 545, 34), (735, 590, 24), (655, 655, 28)):
-        draw.ellipse((x - r, y - r, x + r, y + r), fill="#b9b3a3")
-    # The planet, cut to the rounded corners.
-    planet = Image.new("RGBA", canvas.size)
-    ImageDraw.Draw(planet).ellipse((-560, 880, 1440, 2880), fill=coal)
-    canvas = Image.composite(Image.alpha_composite(canvas, planet), canvas, canvas.getchannel("A"))
+    draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=440, fill="#1f4d3d")
+    room = [(0, 0), (6, 0), (6, 1.7), (1.7, 1.7), (1.7, 4.3), (6, 4.3), (6, 6), (0, 6)]
+    unit, height = 168, 300
+
+    def place(x, y, up=0):
+        return size / 2 + (x - y) * 0.866 * unit, 380 + (x + y) * 0.5 * unit + height - up
+
+    walls = []
+    for (x, y), (x2, y2) in zip(room, room[1:] + room[:1], strict=True):
+        if x2 < x or y2 > y:  # Only these sides face the viewer.
+            walls.append((x + y + x2 + y2, y2 > y, (x, y), (x2, y2)))
+    draw.polygon([place(0, 0), place(6, 0), place(6, 6), place(0, 6)], fill="#173c2f")
+    for _, right, a, b in sorted(walls):
+        face = [place(*a), place(*b), place(*b, height), place(*a, height)]
+        draw.polygon(face, fill="#a9bfb4" if right else "#d3a66f")
+    draw.polygon([place(x, y, height) for x, y in room], fill="#ffffff")
     small = canvas.resize((512, 512), Image.Resampling.LANCZOS)
     small.quantize(128, method=Image.Quantize.FASTOCTREE).save(ROOT / "icon.png", optimize=True)
 

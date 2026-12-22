@@ -46,9 +46,8 @@ namespace Insaat {
             using (var g=Graphics.FromHwnd(IntPtr.Zero))
                 scale=Math.Min(g.DpiX/96f,Math.Min((room.Width-20f)/Guide.Width,(room.Height-60f)/Guide.Height));
             ClientSize=new Size(Px(Guide.Width),Px(Guide.Height));
-            BackColor=GdiInk.Color(Look.PaperTop);
+            BackColor=GdiInk.Color(Look.Paper);
             DoubleBuffered=true;
-            Sheet.Prepare(ClientSize,scale);
             plan=new SceneView(scale);
             plan.SetBounds(0,0,Px(Guide.PanelWidth),ClientSize.Height);
             Controls.Add(plan);
@@ -76,8 +75,6 @@ namespace Insaat {
             };
             ShowPage(current==null?"start":guide.Verified && guide.Outdated?"update":Home());
         }
-
-        protected override void OnPaintBackground(PaintEventArgs e) { Sheet.Paint(e.Graphics,Point.Empty,ClientSize); }
 
         int Px(float value) { return (int)Math.Round(value*scale); }
 

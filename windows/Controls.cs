@@ -1,7 +1,9 @@
 // Windows controls that draw themselves with Look. They stay real labels and buttons for keyboards and screen readers.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -18,24 +20,7 @@ namespace Insaat {
         }
         public static Color Color(int rgb) { return System.Drawing.Color.FromArgb(rgb>>16&255,rgb>>8&255,rgb&255); }
 
-        static Color Color(int rgb, float alpha) { return System.Drawing.Color.FromArgb((int)Math.Round(alpha*255),Color(rgb)); }
-
-        public override void Paper(float w, float h, int top, int bottom) {
-            using (var brush=new LinearGradientBrush(new RectangleF(0,-1,w,h+2),Color(top),Color(bottom),90f)) g.FillRectangle(brush,0,0,w,h);
-            const int tile=192;
-            var chance=new Random(7);
-            using (var grain=new Bitmap(tile,tile)) {
-                for (int y=0;y<tile;y++) for (int x=0;x<tile;x++) {
-                    int dark=chance.Next(100);
-                    grain.SetPixel(x,y,dark<4?Color(Look.Coal,.13f):dark<62?Color(Look.Coal,chance.Next(1,8)/200f):Color(Look.Light,chance.Next(2,14)/100f));
-                }
-                var state=g.Save();
-                g.ResetTransform();
-                using (var brush=new TextureBrush(grain)) g.FillRectangle(brush,g.VisibleClipBounds);
-                g.Restore(state);
-            }
-        }
-        public override void Box(float x, float y, float w, float h, float r, int fill, int line=None, float width=1, float alpha=1) {
+        public override void Box(float x, float y, float w, float h, float r, int fill, int line=None, float width=1) {
             r=Math.Min(r,Math.Min(w,h)/2);
             using (var path=new GraphicsPath()) {
                 if (r<=0) path.AddRectangle(new RectangleF(x,y,w,h));
@@ -47,20 +32,36 @@ namespace Insaat {
                     path.AddArc(x,y+h-d,d,d,90,90);
                     path.CloseFigure();
                 }
-                if (fill!=None) using (var brush=new SolidBrush(Color(fill,alpha))) g.FillPath(brush,path);
-                if (line!=None) using (var pen=new Pen(Color(line,alpha),width)) g.DrawPath(pen,path);
+                if (fill!=None) using (var brush=new SolidBrush(Color(fill))) g.FillPath(brush,path);
+                if (line!=None) using (var pen=new Pen(Color(line),width)) g.DrawPath(pen,path);
             }
         }
-        public override void Stroke(float[] points, int color, float width, float alpha=1) {
+        public override void Stroke(float[] points, int color, float width) {
             var path=new PointF[points.Length/2];
             for (int i=0;i<path.Length;i++) path[i]=new PointF(points[i*2],points[i*2+1]);
-            using (var pen=new Pen(Color(color,alpha),width) { StartCap=LineCap.Round, EndCap=LineCap.Round, LineJoin=LineJoin.Round })
+            using (var pen=new Pen(Color(color),width) { StartCap=LineCap.Round, EndCap=LineCap.Round, LineJoin=LineJoin.Round })
                 g.DrawLines(pen,path);
         }
+        public override void Photo(string name, float x, float y, float w, float h, float alpha=1) {
+            // Picture and screen pixels match exactly, whatever the display scaling.
+            var corners=new[] {new PointF(x,y),new PointF(x+w,y+h)};
+            g.Transform.TransformPoints(corners);
+            var area=Rectangle.FromLTRB((int)Math.Round(corners[0].X),(int)Math.Round(corners[0].Y),(int)Math.Round(corners[1].X),(int)Math.Round(corners[1].Y));
+            var picture=Photos.Get(name,area.Size);
+            var state=g.Save();
+            g.ResetTransform();
+            g.InterpolationMode=InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode=PixelOffsetMode.Half;
+            using (var look=new ImageAttributes()) {
+                look.SetColorMatrix(new ColorMatrix { Matrix33=alpha });
+                g.DrawImage(picture,area,0,0,area.Width,area.Height,GraphicsUnit.Pixel,look);
+            }
+            g.Restore(state);
+        }
         public override void Text(string text, float x, float y, float w, float h, float size, bool strong,
-            int color, int align=0, bool top=false, bool wrap=true, bool underline=false, bool serif=false) {
+            int color, int align=0, bool top=false, bool wrap=true, bool underline=false) {
             if (String.IsNullOrEmpty(text)) return;
-            using (var font=new Font(serif?"Georgia":strong?"Segoe UI Semibold":"Segoe UI",size,underline?FontStyle.Underline:FontStyle.Regular,GraphicsUnit.Pixel))
+            using (var font=new Font(strong?"Segoe UI Semibold":"Segoe UI",size,underline?FontStyle.Underline:FontStyle.Regular,GraphicsUnit.Pixel))
             using (var brush=new SolidBrush(Color(color)))
             using (var format=new StringFormat(StringFormat.GenericTypographic)) {
                 format.Alignment=align==0?StringAlignment.Near:align==1?StringAlignment.Center:StringAlignment.Far;
@@ -72,25 +73,28 @@ namespace Insaat {
         }
     }
 
-    // The still part of the scene. Each control repaints its own piece, so it seems transparent.
-    static class Sheet {
-        static Bitmap image;
-        public static void Prepare(Size size, float scale) {
-            image=new Bitmap(size.Width,size.Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-            using (var g=Graphics.FromImage(image)) {
-                var ink=new GdiInk(g,scale);
-                g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
-                Look.Backdrop(ink,size.Width/scale,size.Height/scale);
+    // The pictures on screen, at the size of the screen. Only a few are kept, to stay light on memory.
+    static class Photos {
+        static readonly List<KeyValuePair<string,Bitmap>> kept=new List<KeyValuePair<string,Bitmap>>();
+        public static Bitmap Get(string name, Size size) {
+            foreach (var one in kept) if (one.Key==name && one.Value.Size==size) return one.Value;
+            var sized=new Bitmap(size.Width,size.Height,PixelFormat.Format32bppPArgb);
+            using (var stream=typeof(Photos).Assembly.GetManifestResourceStream(name+".jpg"))
+            using (var full=new Bitmap(stream))
+            using (var g=Graphics.FromImage(sized))
+            using (var edges=new ImageAttributes()) {
+                edges.SetWrapMode(WrapMode.TileFlipXY); // No dark seam at the border
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+                g.DrawImage(full,new Rectangle(Point.Empty,size),0,0,full.Width,full.Height,GraphicsUnit.Pixel,edges);
             }
+            kept.Add(new KeyValuePair<string,Bitmap>(name,sized));
+            if (kept.Count>4) {
+                kept[0].Value.Dispose();
+                kept.RemoveAt(0);
+            }
+            return sized;
         }
-        public static void Paint(Graphics g, Point at, Size size) {
-            var state=g.Save();
-            g.InterpolationMode=InterpolationMode.NearestNeighbor;
-            g.PixelOffsetMode=PixelOffsetMode.Half;
-            g.DrawImage(image,new Rectangle(Point.Empty,size),new Rectangle(at,size),GraphicsUnit.Pixel);
-            g.Restore(state);
-        }
-        public static void Paint(Graphics g, Control control) { Paint(g,control.Location,control.Size); }
     }
 
     sealed class TextTile : Label {
@@ -99,11 +103,11 @@ namespace Insaat {
         public TextTile(string style, float scale) {
             this.style=style; this.scale=scale;
             AutoSize=false; UseMnemonic=false;
-            BackColor=GdiInk.Color(Look.PaperTop);
+            BackColor=GdiInk.Color(Look.Paper);
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
         }
         protected override void OnPaint(PaintEventArgs e) {
-            Sheet.Paint(e.Graphics,this);
+            e.Graphics.Clear(BackColor);
             Look.Draw(new GdiInk(e.Graphics,scale),style,Text,Width/scale,Height/scale);
         }
     }
@@ -115,7 +119,7 @@ namespace Insaat {
         public ActionButton(string style, float scale) {
             this.style=style; this.scale=scale;
             Cursor=Cursors.Hand; UseMnemonic=false;
-            BackColor=GdiInk.Color(Look.PaperTop);
+            BackColor=GdiInk.Color(Look.Paper);
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
         }
         protected override void OnMouseEnter(EventArgs e) { hot=true; Invalidate(); base.OnMouseEnter(e); }
@@ -123,60 +127,56 @@ namespace Insaat {
         protected override void OnMouseDown(MouseEventArgs e) { down=e.Button==MouseButtons.Left; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down=false; Invalidate(); base.OnMouseUp(e); }
         protected override void OnPaint(PaintEventArgs e) {
-            Sheet.Paint(e.Graphics,this);
+            e.Graphics.Clear(BackColor);
             Look.Draw(new GdiInk(e.Graphics,scale),style,Text,Width/scale,Height/scale,hot,down,Focused && ShowFocusCues);
         }
     }
 
-    // The crane moves only while the app is waiting, and once more to hang the moon at the end.
+    // The model builds itself once when the app opens. While the app waits, the sun moves over the half-built walls.
     sealed class SceneView : Control {
-        readonly Timer clock=new Timer { Interval=30 };
+        readonly Timer clock=new Timer { Interval=25 };
         readonly float scale;
         Progress progress;
         bool waiting;
+        float target;
         int ticks;
         public SceneView(float scale) {
             this.scale=scale;
             TabStop=false;
             AccessibleRole=AccessibleRole.Graphic;
-            BackColor=GdiInk.Color(Look.PaperTop);
+            BackColor=GdiInk.Color(Look.Paper);
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
             SetStyle(ControlStyles.Selectable,false);
             clock.Tick+=(s,e)=>Step();
         }
         public void Show(Progress next, bool wait) {
-            float lift=progress.Lift, swing=progress.Swing;
+            float at=progress.At, sun=progress.Sun;
             bool still=!SystemInformation.IsMenuAnimationEnabled || SystemInformation.TerminalServerSession;
             progress=next;
+            target=next.At;
             waiting=wait && !still;
-            progress.Lift=still?next.Lift:lift;
-            progress.Swing=still?0:swing;
+            if (!still) { progress.At=at; progress.Sun=sun; }
             AccessibleName=next.Done>2?next.Ready:next.Done>0?next.Connect:next.Folder;
             clock.Enabled=!still;
             Invalidate();
         }
         void Step() {
-            float target=progress.Done>2?1:0;
-            if (waiting && target==0) {
+            float left=target-progress.At;
+            if (waiting && left==0) {
                 ticks++;
-                if (ticks%9==0) progress.Hand=(progress.Hand+1)%4; // Redrawn by hand, a few times a second
-                Ease(.07f*(1-(float)Math.Cos(ticks*.035)),.06f*(float)Math.Sin(ticks*.052),.12f);
-            } else {
+                progress.Sun=Look.Suns*(1-(float)Math.Cos(ticks*.012))/2;
+            } else if (progress.Sun>0) {
                 ticks=0;
-                Ease(target,0,.055f);
-                if (Math.Abs(target-progress.Lift)<.002f && Math.Abs(progress.Swing)<.002f) {
-                    progress.Lift=target; progress.Swing=0;
-                    clock.Stop();
-                }
-            }
+                progress.Sun=Math.Max(0,progress.Sun-.4f);
+            } else if (left!=0) {
+                ticks=0;
+                float pace=Math.Min(.42f,.04f+Math.Abs(left)*.06f);
+                progress.At=Math.Abs(left)<=pace?target:progress.At+Math.Sign(left)*pace;
+            } else clock.Stop();
             Invalidate();
         }
-        void Ease(float lift, float swing, float pace) {
-            progress.Lift+=(lift-progress.Lift)*pace;
-            progress.Swing+=(swing-progress.Swing)*pace;
-        }
         protected override void OnPaint(PaintEventArgs e) {
-            Sheet.Paint(e.Graphics,this);
+            e.Graphics.Clear(BackColor);
             Look.Scene(new GdiInk(e.Graphics,scale),Width/scale,Height/scale,progress);
         }
         protected override void Dispose(bool disposing) {
@@ -194,9 +194,9 @@ namespace Insaat {
         // Without this, Windows stretches the window like a photo on high-resolution screens.
         public static void SharpText() { SetProcessDPIAware(); }
 
-        // Match the title bar to the paper. Only Windows 11 can, and earlier versions ignore the request.
+        // Match the title bar to the window. Only Windows 11 can, and earlier versions ignore the request.
         public static void TitleBar(IntPtr window) {
-            int paper=Bgr(Look.PaperTop), text=Bgr(Look.Coal);
+            int paper=Bgr(Look.Paper), text=Bgr(Look.Dark);
             try {
                 DwmSetWindowAttribute(window,35,ref paper,4);
                 DwmSetWindowAttribute(window,36,ref text,4);

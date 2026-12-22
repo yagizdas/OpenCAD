@@ -3,9 +3,11 @@
 import asyncio
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+from base64 import b64encode
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -18,6 +20,7 @@ from insaat_autocad_mcp.doctor import self_test
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "CADAIF-Windows.exe"
 TEMPLATE = ROOT / "claude_workspace_template"
+MODEL = ROOT / "windows/model"
 
 
 def check_entry_sizes(bundle):
@@ -54,8 +57,13 @@ def walkthrough(build):
         for lang in ("en", "tr")
         for screen in SCREENS
     }
-    pages["backdrop"] = (build / "backdrop.svg").read_text(encoding="utf-8-sig")
+    photos = "".join(
+        f'<image id="{name}" width="440" height="360" href="data:image/jpeg;base64,'
+        f'{b64encode((MODEL / f"{name}.jpg").read_bytes()).decode()}"/>'
+        for name in sorted(set(re.findall(r'href="#(\w+)"', "".join(pages.values()))))
+    )
     html = (ROOT / "windows/preview.html").read_text(encoding="utf-8")
+    html = html.replace("@PHOTOS@", photos)
     html = html.replace("@PAGES@", json.dumps(pages).replace("<", "\\u003c"))
     preview = build / "Windows-Preview.html"
     preview.write_text(html, encoding="utf-8")
@@ -99,6 +107,7 @@ def compile_guide(build, bundle, en):
         "SKILL.md": TEMPLATE / ".agents/skills/aec-autocad-copilot/SKILL.md",
         "drawing-reviewer.toml": TEMPLATE / ".codex/agents/drawing-reviewer.toml",
     }
+    resources.update((picture.name, picture) for picture in MODEL.glob("*.jpg"))
     for language, directory in [("tr", tr), ("en", en)]:
         for name in ("sample_villa_plan.dxf", "sample_villa_plan.png", "sample_takeoff.xlsx"):
             resources[f"{language}.{name}"] = directory / name

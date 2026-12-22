@@ -6,31 +6,30 @@
 <title>CADAIF for Windows</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:#22211e;font:16px/1.45 "Segoe UI",Selawik,"Avenir Next",Arial,sans-serif;background:#cbc4b1}
-main{width:min(94vw,920px);margin:clamp(16px,4vh,44px) auto}
+body{margin:0;color:#15211c;font:16px/1.45 "Segoe UI",Selawik,"Avenir Next",Arial,sans-serif;background:#d5dcd8}
+main{width:min(94vw,1000px);margin:clamp(16px,4vh,44px) auto}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-h1{font:400 clamp(25px,3.4vw,35px)/1.2 Georgia,serif;margin:0}
-p{margin:0;max-width:560px;color:#35332e;font-size:15px}
-nav{display:flex;flex-wrap:wrap;gap:4px 6px;margin:16px 0}
-button{border:0;border-bottom:3px solid transparent;background:transparent;color:#35332e;font:inherit;font-size:15px;padding:7px 9px 4px;cursor:pointer}
-button:hover{border-color:#86b4db}
-button[aria-pressed=true]{color:#22211e;font-weight:600;border-color:#1d588f}
-button:focus-visible,a:focus-visible{outline:3px solid #1d588f;outline-offset:2px}
-#screen{display:block;width:100%;height:auto;box-shadow:0 14px 40px #22211e40}
+h1{font-size:clamp(23px,3vw,30px);line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0}
+p{margin:0;max-width:560px;color:#3c4a44;font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0}
+button{border:0;border-radius:7px;background:transparent;color:#3c4a44;font:inherit;font-size:14px;padding:7px 11px;cursor:pointer}
+button:hover{background:#c6d0cb}
+button[aria-pressed=true]{color:#15211c;font-weight:600;background:#fff}
+button:focus-visible,a:focus-visible{outline:2px solid #2c6a54;outline-offset:2px}
+#screen{display:block;width:100%;height:auto;background:#e9edeb;border-radius:10px;box-shadow:0 1px 2px #15211c1f,0 24px 60px #15211c2e}
 #screen .t{height:100%;display:flex;align-items:center;line-height:1.33;font-family:"Segoe UI",Selawik,Arial,sans-serif}
 #screen .t.s{font-weight:600}
-#screen .t.serif{font-family:Georgia,serif}
 #screen .t span{width:100%}
 #screen .t.top{align-items:flex-start}
 #screen .t.one span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-footer{margin-top:20px}
-a{background:#22211e;color:#f7f3e9;text-decoration:none;padding:12px 20px;font-weight:600}
-a:hover{background:#1d588f}
+footer{margin-top:22px}
+a{background:#1f4d3d;color:#fff;border-radius:8px;text-decoration:none;padding:12px 20px;font-weight:600}
+a:hover{background:#2c6a54}
 </style></head>
 <body><main>
 <header><h1 id="heading"></h1><div><button id="en">English</button><button id="tr" lang="tr">Türkçe</button></div></header>
 <nav id="views"></nav>
-<svg id="screen" viewBox="0 0 920 600" role="group" aria-live="polite"><g id="paper-layer"></g><g id="page"></g></svg>
+<svg id="screen" viewBox="0 0 1000 600" role="group" aria-live="polite"><defs>@PHOTOS@</defs><g id="page"></g></svg>
 <footer><p id="note"></p><a id="download" href="CADAIF-Windows.exe" download></a></footer>
 </main>
 <script>
@@ -54,7 +53,6 @@ function render(){
     // Our own compiled screens, not outside content.
     el("page").innerHTML=pages[lang+"-"+view];
 }
-el("paper-layer").innerHTML=pages.backdrop;
 for(const id of ["en","tr"])el(id).onclick=()=>{lang=id;render()};
 render();
 </script></body></html>
