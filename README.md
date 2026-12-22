@@ -78,7 +78,8 @@ All downloads are on the [releases page](https://github.com/yagizdas/OpenCAD/rel
 | Open, edit, draw, check and export DXF | Windows or Mac. No CAD software. |
 | Read DWG files | [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter), or AutoCAD installed on Windows. Saving as DXF first is the most dependable. Without ODA, edits go to a DXF copy next to the DWG. |
 | Save DWG files | ODA File Converter |
-| Live edits in an open drawing | Windows with AutoCAD, Civil 3D, ZWCAD or GstarCAD |
+| PDFs to scale, A4 to A0 | Windows or Mac. No CAD software. AutoCAD plot styles need a live plot. |
+| Live edits, dimensions, sheets and plots in an open drawing | Windows with full AutoCAD, Civil 3D, ZWCAD or GstarCAD. The newest live features still need testing on Windows. |
 | Live lines and circles in AutoCAD LT | AutoCAD LT 2024 or later, with the optional plug-in |
 | Review PDFs | Nothing extra. Scanned pages are shown as images, without text recognition. |
 

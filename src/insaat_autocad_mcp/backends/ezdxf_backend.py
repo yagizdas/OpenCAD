@@ -13,9 +13,9 @@ from ezdxf import recover
 
 from ..security import Workspace
 from . import accore_backend
-from .base import Result, step
+from .base import Result, earlier, step
 from .desktop import program_folders, run
-from .entities import entity
+from .entities import entity, makes
 
 
 def oda_executable():
@@ -326,10 +326,19 @@ class EzdxfBackend:
         if not 1 <= len(operations) <= 500:
             raise ValueError("Supply 1 to 500 operations")
 
+        created = {}
+
         def batch(d):
             for number, op in enumerate(operations, 1):
                 with step(number, op):
-                    entity(d, op["action"], op)
+                    refs = {
+                        k: created[earlier(op[k], created)]
+                        for k in ("handle", "other")
+                        if earlier(op.get(k), created)
+                    }
+                    done = entity(d, op["action"], {**op, **refs})
+                    if makes(op["action"]):
+                        created[number] = done["handle"]
             return len(operations)
 
         result = self.change(batch)
@@ -340,4 +349,5 @@ class EzdxfBackend:
             result["backup"],
             result["checkpoint"],
             "saved" if self.path else "in memory",
+            created,
         )

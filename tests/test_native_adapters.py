@@ -93,7 +93,10 @@ def test_com_document_guard_export_and_grouping(tmp_path, router, monkeypatch):
     doc.Export.side_effect = export
     assert adapter.snapshot(path).modelspace()[0].dxf.radius == 10
     doc.SelectionSets.Add.return_value.Delete.assert_called_once()
+    # Our own unsaved step may be followed by another. Unsaved work over a newer file may not.
     doc.Saved = False
+    assert adapter.execute(path, OPS).backup == report.backup
+    path.write_bytes(b"saved again")
     with pytest.raises(ValueError, match="Save"):
         adapter.execute(path, OPS)
 

@@ -1,9 +1,10 @@
 import math
 
-from ezdxf import units
+from ezdxf import bbox, units
 from ezdxf.math import Matrix44, Vec2, intersection_line_line_2d, offset_vertices_2d
 
 from ..aec.critique import dimension_unit_ok, record
+from ..aec.sheets import insert_block
 from ..aec.standards import ensure_layer
 from ..fields import check_fields
 
@@ -41,6 +42,24 @@ PARAMS = {
 }
 
 
+def makes(action):
+    """True when the action leaves a new object, whose handle later steps can use."""
+    return action.startswith("create_") or action in ("copy", "offset", "fillet")
+
+
+def dimension_readable(mm, height, factor):
+    """Text of 50 mm to 1 m in the model prints well at the usual building scales."""
+    return 50 <= height * mm <= 1000 and dimension_unit_ok(mm, factor)
+
+
+def dimension_angle(p):
+    a, b = Vec2(p["start"]), Vec2(p["end"])
+    angle = float(p.get("angle", 90 if math.isclose(a.x, b.x, abs_tol=1e-9) else 0))
+    if abs((b - a).dot(Vec2.from_deg_angle(angle))) < 1e-9:
+        raise ValueError("This dimension measures zero. Check start, end and angle")
+    return angle
+
+
 def check_params(action, p):
     if action not in PARAMS:
         raise ValueError(f"Unknown entity action {action!r}. Use {', '.join(PARAMS)}")
@@ -74,8 +93,7 @@ def _dimension_style(doc, p):
     current = doc.header.get("$DIMSTYLE", "Standard")
     if "scale" not in p and current in doc.dimstyles and not current.upper().startswith("EZ"):
         d = doc.dimstyles.get(current).dxf
-        height = d.dimtxt * d.dimscale * mm
-        if 50 <= height <= 1000 and dimension_unit_ok(mm, d.dimlfac):
+        if dimension_readable(mm, d.dimtxt * d.dimscale, d.dimlfac):
             return current
     scale = _positive(p.get("scale", 100))
     name = f"CADAIF-{scale:g}-{units.unit_name(code)}"
@@ -139,25 +157,18 @@ def _create(m, action, p):
         case "create_blockref":
             if p["name"] not in m.doc.blocks:
                 raise ValueError("Unknown block")
-            return m.add_blockref(p["name"], p["insert"], dxfattribs=a).add_auto_attribs(
-                p.get("attributes", {})
-            )
+            return insert_block(m, p["name"], p["insert"], p.get("attributes", {}), **a)
         case "create_hatch":
             hatch = m.add_hatch(dxfattribs=a)
             for loop in p["loops"]:
                 hatch.paths.add_polyline_path(loop, is_closed=True)
             return hatch
         case "create_dimension":
-            a_, b_ = Vec2(p["start"]), Vec2(p["end"])
-            upright = math.isclose(a_.x, b_.x, abs_tol=1e-9)
-            angle = float(p.get("angle", 90 if upright else 0))
-            if abs((b_ - a_).dot(Vec2.from_deg_angle(angle))) < 1e-9:
-                raise ValueError("This dimension measures zero. Check start, end and angle")
             dim = m.add_linear_dim(
                 base=p["base"],
                 p1=p["start"],
                 p2=p["end"],
-                angle=angle,
+                angle=dimension_angle(p),
                 dimstyle=_dimension_style(m.doc, p),
                 dxfattribs=a,
             )
@@ -191,14 +202,30 @@ def _fillet(m, a, b, radius):
 
 
 def _select(m, where):
-    if set(where) - {"type", "layer", "color", "handle"}:
-        raise ValueError("Filter on type, layer, handle or color")
+    if set(where) - {"type", "layer", "color", "handle", "bbox"}:
+        raise ValueError("Filter on type, layer, handle, color or bbox")
+    where = dict(where)
+    area = where.pop("bbox", None)
+    if area is not None:
+        x, y, X, Y = map(float, area)
+        if not (x < X and y < Y):
+            raise ValueError("bbox is [xmin, ymin, xmax, ymax]")
+
+    def inside(e):
+        if area is None:
+            return True
+        box = bbox.extents([e], fast=True)
+        return box.has_data and (
+            box.extmin.x <= X and box.extmax.x >= x and box.extmin.y <= Y and box.extmax.y >= y
+        )
+
     return [
         e
         for e in m
         if all(
             (e.dxftype() if k == "type" else e.dxf.get_default(k)) == v for k, v in where.items()
         )
+        and inside(e)
     ]
 
 

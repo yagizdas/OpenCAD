@@ -21,8 +21,10 @@ from .aec.plan_builder import build_plan, villa
 from .aec.renderer import render
 from .aec.report import page
 from .aec.rooms import compare_rooms, detect_rooms, set_units
+from .aec.sheets import create_sheet, pdf
 from .aec.standards import standardize
 from .aec.takeoff import export, takeoff
+from .backends.com_backend import com_error
 from .backends.entities import entity
 from .config import Config
 from .fields import check_fields
@@ -43,9 +45,12 @@ Use insaat://guide/operations and insaat://guide/villa for syntax. Never infer a
 Open DWG files with these tools only. Never run AutoCAD, accoreconsole or a converter from a shell.
 If a DWG can't be read, stop and ask the user to save it as DXF in the project folder."""
 OPERATIONS = """drawing_manage actions: open, create (units 4 mm, 6 m, 2 ft), info, save, save_copy,
-undo, redo, checkpoint_create, checkpoint_restore, purge (unused blocks), export_pdf,
+undo, redo, checkpoint_create, checkpoint_restore, purge (unused blocks), export_pdf, create_sheet,
 convert_dwg_dxf, import (path is a filename the user attached or named, copied from Downloads,
 Desktop, Documents or ChatGPT attachments into Drawings). Supply output for copies and exports. After save_copy, open the copy.
+create_sheet adds a layout to scale: sheet {name,paper A4-A0,portrait,scale 100 for 1:100,center,
+plot_style,title_block,attributes}. Without scale it picks one that fits. export_pdf with layout plots
+that sheet at its paper size. With sheet {paper,scale} it plots model space. With neither it is a quick unscaled view.
 entity_action takes action and params. Model space, XY drawing units, degrees.
 create_line {start,end}, create_circle {center,radius}, create_arc {center,radius,start_angle,end_angle},
 create_polyline {points,closed}, create_rectangle {start,end}, create_text or create_mtext
@@ -56,14 +61,18 @@ Unknown fields are refused. A refused batch names the step and changes nothing.
 list {where,limit,offset}, get/erase {handle}, update {handle,changes}, move/copy {handle,delta},
 rotate {handle,base,angle}, scale {handle,base,factor}, mirror {handle,base,axis},
 offset {handle,distance}, fillet {handle,other,radius}, modify_where {where,changes}.
-Filters are exact type, layer, color or handle. Batch operations use flat objects with action plus params.
+Filters are exact type, layer, color or handle, or bbox [xmin,ymin,xmax,ymax] for one area.
+Batch operations use flat objects with action plus params. In a batch, handle "$3" is the object step 3 made.
+The result lists created handles by step.
 AutoLISP supports only (command "_.LINE" (list 0 0) (list 100 0) "") and
 (command "_.CIRCLE" (list 50 0) 10). Use explicit saved path for native execution.
 Native changes stay live for review except Core Console. Open a file again after native save.
 For active COM documents use live=true with the full saved drawing path for inspection,
-critique, takeoff, viewport, or structured cad_script_exec. Live COM batches allow
-create_line/circle/arc/polyline/text on existing layers and move/copy/scale/rotate/erase
-on unlocked model-space handles. Review the CAD Undo group before saving.
+critique, takeoff, viewport, entity_action, cad_script_exec, create_sheet and export_pdf with layout.
+Live edits take every create_ action plus update, set_attributes, move, copy, scale, rotate, mirror and
+erase on unlocked model-space handles. Offset, fillet and modify_where need a file. Find handles with
+entity_action list live=true. Missing layers are created. Mirror gives the object a new handle.
+Each batch is one Undo in AutoCAD and stays unsaved, so batches can follow one another. The user saves.
 Plans use millimetres. Rectangular rooms use x, y, width, height to axes. Opening room is zero-based,
 side north/south/east/west, offset from minimum coordinate. For arbitrary walls use
 walls [{id,axis:[[x,y],[x,y]],thickness,closed}], rooms [{name,at}], openings [{wall,id,kind,
@@ -140,6 +149,10 @@ def create_server(config=None):
                     return result if isinstance(result, CallToolResult) else response(result)
                 except (ValueError, TypeError, KeyError, OSError, RuntimeError, IndexError) as exc:
                     raise ToolError(clean_text(str(exc))) from exc
+                except com_error as exc:
+                    raise ToolError(
+                        clean_text(f"AutoCAD refused this or is busy: {exc}. Check its window.")
+                    ) from exc
 
             flags = ToolAnnotations(
                 title=title,
@@ -170,12 +183,17 @@ def create_server(config=None):
         output: str | None = None,
         checkpoint: str | None = None,
         units: int = 4,
+        layout: str | None = None,
+        sheet: dict | None = None,
+        live: bool = False,
     ):
-        """import/open/create/info/save/save_copy/undo/redo/checkpoint_create/checkpoint_restore/purge/export_pdf/convert_dwg_dxf. Use import with the filename when the user attaches or mentions a DXF, DWG or PDF."""
+        """import/open/create/info/save/save_copy/undo/redo/checkpoint_create/checkpoint_restore/purge/create_sheet/export_pdf/convert_dwg_dxf. For a PDF to scale give layout, or sheet {paper,scale}. Use import with the filename when the user attaches or mentions a DXF, DWG or PDF."""
         if action == "import":
             if not path:
                 raise ValueError("Provide the filename")
             return bring(ws, path)
+        if live or sheet is not None or layout is not None:
+            return sheets(action, path, output, layout, sheet, live)
         if action in ("open", "create"):
             if action == "open" and not path:
                 raise ValueError("Provide path")
@@ -206,6 +224,32 @@ def create_server(config=None):
 
             return files.change(purge)
         raise ValueError("See insaat://guide/operations for drawing actions")
+
+    def sheets(action, path, output, layout, sheet, live):
+        if action not in ("create_sheet", "export_pdf"):
+            raise ValueError("layout, sheet and live here are for create_sheet and export_pdf")
+        if action == "create_sheet":
+            if sheet is None or layout or output:
+                raise ValueError("create_sheet takes sheet {name,paper,scale}")
+            if live:
+                engine, file = router.live(path)
+                return engine.create_sheet(file, sheet)
+            files.select(path)
+            return files.change(lambda doc: create_sheet(doc, sheet))
+        if (layout is None) == (sheet is None):
+            raise ValueError("Give layout for an existing sheet, or sheet {paper,scale}")
+        target = ws.path(output, (".pdf",), write=True)
+        if target.exists():
+            raise FileExistsError("Output exists. Choose a new filename.")
+        if live:
+            if sheet is not None:
+                raise ValueError("Use create_sheet live first, then plot that layout")
+            engine, file = router.live(path)
+            data, meta = engine.plot(file, layout)
+        else:
+            data, meta = pdf(files.read(path), layout, sheet)
+        ws.publish(target, data)
+        return dict(meta, path=str(target))
 
     @tool("Inspect drawing", read=True)
     def drawing_inspect(path: str | None = None, limit: int = 60, live: bool = False):
@@ -246,8 +290,18 @@ def create_server(config=None):
         path: str | None = None,
         dry_run: bool = False,
         include_render: bool = False,
+        live: bool = False,
     ):
         """create_line and other create_*, get/list/update/move/copy/rotate/scale/mirror/offset/fillet/erase/modify_where. See insaat://guide/operations."""
+        if live:
+            if action in ("list", "get"):
+                engine, file = router.live(path)
+                found = entity(engine.snapshot(file), action, params)
+                engine.verify(file, found["entities"] if action == "list" else [found])
+                return found
+            if dry_run or include_render:
+                raise ValueError("Live edits show in AutoCAD. Leave out dry_run and include_render")
+            return router.script(path, [{**params, "action": action}], None, live=True)
         if action in ("list", "get"):
             return entity(files.read(path), action, params)
         files.select(path)

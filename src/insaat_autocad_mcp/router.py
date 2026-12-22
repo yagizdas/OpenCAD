@@ -76,11 +76,16 @@ class Router:
 
     def read(self, path, live=False):
         if live:
-            if not path:
-                raise ValueError("Provide the live drawing path")
-            file = self.ws.path(path)
-            return self.choose(file, "com").snapshot(file)
+            engine, file = self.live(path)
+            return engine.snapshot(file)
         return self.files.read(path)
+
+    def live(self, path):
+        """The open drawing in AutoCAD, named by its saved path."""
+        if not path:
+            raise ValueError("Provide the live drawing path")
+        file = self.ws.path(path)
+        return self.choose(file, "com"), file
 
     def script(self, path, operations, lisp, live=False):
         if bool(lisp) == bool(operations):

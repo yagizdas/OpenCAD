@@ -6,14 +6,27 @@ import re
 import sys
 import tempfile
 import threading
+from contextlib import suppress
+from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
 import ezdxf
+from ezdxf import units
+from ezdxf.math import Vec2, is_point_in_polygon_2d
 
+from ..aec.sheets import page_size, resolve, sheet_name, summary
 from . import message_filter
-from .base import Result, step
-from .entities import check_params
+from .base import Result, earlier, step
+from .entities import check_params, dimension_angle, dimension_readable, makes
+
+try:
+    from pythoncom import com_error
+except ImportError:
+
+    class com_error(Exception):
+        """Stands in for the Windows error type elsewhere."""
+
 
 PROGIDS = ("AutoCAD.Application", "ZWCAD.Application", "Gcad.Application", "GstarCAD.Application")
 _sta = threading.local()
@@ -64,6 +77,109 @@ def connect():
     return None
 
 
+PLOTTER = "DWG To PDF.pc3"
+PROPERTIES = {
+    "color": "Color",
+    "layer": "Layer",
+    "text": "TextString",
+    "height": "Height",
+    "linetype": "Linetype",
+    "rotation": "Rotation",
+    "radius": "Radius",
+    "start": "StartPoint",
+    "end": "EndPoint",
+    "insert": "InsertionPoint",
+    "center": "Center",
+}
+# The saved version we last copied for each drawing: file -> (stamp, backup path).
+_backups = {}
+
+
+@dataclass
+class _Job:
+    """What one live batch has done so far, for step references and clean-up."""
+
+    makers: set = field(default_factory=set)
+    made: dict = field(default_factory=dict)
+    trail: list = field(default_factory=list)
+    layers: dict = field(default_factory=dict)
+    touched: bool = False
+
+
+def _find(collection, name):
+    try:
+        return collection.Item(name)
+    except com_error:
+        return None
+
+
+def _stamp(file):
+    s = file.stat()
+    return s.st_size, s.st_mtime_ns
+
+
+def _number(value, positive=False):
+    v = float(value)
+    if not math.isfinite(v) or abs(v) > 1e10 or (positive and v <= 0):
+        raise ValueError("Invalid live CAD measurement")
+    return v
+
+
+def _xy(pair):
+    x, y = pair
+    return [_number(x), _number(y)]
+
+
+def _color(value):
+    color = int(value)
+    if not 0 <= color <= 256:
+        raise ValueError("Use a CAD index color")
+    return color
+
+
+def _ring(points):
+    return [Vec2(p) for p in points]
+
+
+def _write_attributes(item, values, check_only=False):
+    if not values:
+        return
+    found = {str(a.TagString).upper(): a for a in item.GetAttributes()}
+    unknown = [k for k in values if k.upper() not in found]
+    if unknown:
+        raise ValueError(
+            f"Unknown attribute {', '.join(unknown)}. This block has {', '.join(found) or 'none'}"
+        )
+    if not check_only:
+        for key, value in values.items():
+            found[key.upper()].TextString = str(value)
+
+
+def _page_setup(layout, page, plot_style):
+    layout.ConfigName = PLOTTER
+    layout.RefreshPlotDeviceInfo()
+    width, height = page["size"]
+    tail = f"{page['paper']}_({width:.2f}_x_{height:.2f}_MM)"
+    media = [str(n) for n in layout.GetCanonicalMediaNames()]
+    choice = next((n for n in (f"ISO_full_bleed_{tail}", f"ISO_{tail}") if n in media), None)
+    if not choice:
+        raise ValueError(f"{PLOTTER} has no {page['paper']} paper on this computer")
+    layout.CanonicalMediaName = choice
+    layout.PaperUnits = 1  # acMillimeters
+    layout.PlotRotation = 0
+    if plot_style:
+        try:
+            layout.StyleSheet = plot_style
+        except Exception as exc:
+            raise ValueError(f"AutoCAD has no plot style {plot_style}") from exc
+        layout.PlotWithPlotStyles = True
+    with suppress(Exception):
+        layout.CenterPlot = False  # Not allowed together with a layout plot.
+    layout.PlotType = 5  # acLayout
+    layout.UseStandardScale = False
+    layout.SetCustomScale(1.0, 1.0)
+
+
 class ComBackend:
     name = "com"
 
@@ -103,66 +219,35 @@ class ComBackend:
 
         return win32com.client.VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, values)
 
-    def _prepare(self, doc, op):
-        """Validate all arguments and resolve handles before opening the undo group."""
+    def _point(self, pair):
+        return self._array([*_xy(pair), 0.0])
 
-        def number(value, positive=False):
-            v = float(value)
-            if not math.isfinite(v) or abs(v) > 1e10 or (positive and v <= 0):
-                raise ValueError("Invalid live CAD measurement")
-            return v
+    @staticmethod
+    def _objects(items):
+        import pythoncom
+        import win32com.client
 
-        def xy(pair):
-            x, y = pair
-            return [number(x), number(y)]
+        return win32com.client.VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_DISPATCH, items)
 
-        def point(pair):
-            return self._array([*xy(pair), 0.0])
+    def _layer(self, doc, name, job):
+        """An unlocked layer. A missing one is made inside the undo group, as in file mode."""
+        layer = _find(doc.Layers, name)
+        if layer is None:
+            if not name or any(c in '<>/\\":;?*|,=`' for c in name):
+                raise ValueError(f"Invalid layer name {name!r}")
+            job.layers.setdefault(name.casefold(), name)
+        elif layer.Lock:
+            raise ValueError(f"Unlock layer {name} first")
+        return name
 
+    def _prepare(self, doc, op, job):
+        """Check everything and resolve handles before opening the undo group."""
         action = op["action"]
         check_params(action, op)
-        space = doc.ModelSpace
         if action.startswith("create_"):
-            layer = op.get("layer")
-            if layer and doc.Layers.Item(layer).Lock:
-                raise ValueError("Unlock the target layer")
-            color = int(op.get("color", 256))
-            if not 0 <= color <= 256:
-                raise ValueError("Use a CAD index color")
-            if action == "create_line":
-                start, end = point(op["start"]), point(op["end"])
-
-                def add():
-                    return space.AddLine(start, end)
-            elif action == "create_circle":
-                center, radius = point(op["center"]), number(op["radius"], True)
-
-                def add():
-                    return space.AddCircle(center, radius)
-            elif action == "create_arc":
-                center, radius = point(op["center"]), number(op["radius"], True)
-                a, b = (math.radians(number(op[k])) for k in ("start_angle", "end_angle"))
-
-                def add():
-                    return space.AddArc(center, radius, a, b)
-            elif action == "create_polyline" and not op.get("bulges"):
-                points = self._array([v for p in op["points"] for v in xy(p)])
-
-                def add():
-                    poly = space.AddLightWeightPolyline(points)
-                    poly.Closed = bool(op.get("closed", False))
-                    return poly
-            elif action == "create_text":
-                text, insert, height = (
-                    str(op["text"]),
-                    point(op["insert"]),
-                    number(op.get("height", 100), True),
-                )
-
-                def add():
-                    return space.AddText(text, insert, height)
-            else:
-                raise ValueError("Unsupported live primitive. Use a DXF working copy.")
+            layer = self._layer(doc, op["layer"], job) if op.get("layer") else None
+            color = _color(op.get("color", 256))
+            add = self._creator(doc, op, job)
 
             def create():
                 item = add()
@@ -170,58 +255,430 @@ class ComBackend:
                     item.Layer = layer
                 if color != 256:
                     item.Color = color
+                return item
 
             return create
-        handle = str(op.get("handle", ""))
+        step_number = earlier(op.get("handle"), job.makers)
+        if step_number:
+
+            def target():
+                return job.made[step_number]
+
+            item = None
+        else:
+            item = self._existing(doc, op["handle"])
+
+            def target():
+                job.touched = True
+                return item
+
+        return self._editor(doc, op, target, item, job)
+
+    @staticmethod
+    def _existing(doc, handle):
+        handle = str(handle)
         if not re.fullmatch("[0-9a-fA-F]+", handle):
             raise ValueError("Supply the live entity handle")
-        item = doc.HandleToObject(handle)
-        if item.OwnerID != space.ObjectID or doc.Layers.Item(item.Layer).Lock:
+        try:
+            item = doc.HandleToObject(handle)
+        except Exception as exc:
+            raise ValueError(f"No object {handle} in the open drawing") from exc
+        if item.OwnerID != doc.ModelSpace.ObjectID or doc.Layers.Item(item.Layer).Lock:
             raise ValueError("Only unlocked model space entities can be edited live")
+        return item
+
+    def _creator(self, doc, op, job):
+        """Return a function that adds one object and records it for clean-up."""
+        action = op["action"]
+        space = doc.ModelSpace
+
+        def keep(item):
+            job.trail.append(item)
+            return item
+
+        if action == "create_line":
+            start, end = self._point(op["start"]), self._point(op["end"])
+            return lambda: keep(space.AddLine(start, end))
+        if action == "create_circle":
+            center, radius = self._point(op["center"]), _number(op["radius"], True)
+            return lambda: keep(space.AddCircle(center, radius))
+        if action == "create_arc":
+            center, radius = self._point(op["center"]), _number(op["radius"], True)
+            a, b = (math.radians(_number(op[k])) for k in ("start_angle", "end_angle"))
+            return lambda: keep(space.AddArc(center, radius, a, b))
+        if action in ("create_polyline", "create_lwpolyline", "create_rectangle"):
+            bulges = []
+            if action == "create_rectangle":
+                (x, y), (X, Y) = _xy(op["start"]), _xy(op["end"])
+                points, closed = [[x, y], [X, y], [X, Y], [x, Y]], True
+            else:
+                points, closed = [_xy(p[:2]) for p in op["points"]], bool(op.get("closed", False))
+                if op.get("bulges"):
+                    bulges = [_number(p[2]) if len(p) > 2 else 0.0 for p in op["points"]]
+            if len(points) < 2:
+                raise ValueError("Give at least two vertices")
+            return lambda: self._polyline(space, points, closed, bulges, keep)
+        if action in ("create_text", "create_mtext"):
+            text, insert = str(op["text"]), self._point(op["insert"])
+            height = _number(op.get("height", 100), True)
+            if action == "create_text":
+                return lambda: keep(space.AddText(text, insert, height))
+
+            def paragraph():
+                item = keep(space.AddMText(insert, 0.0, text))
+                item.Height = height
+                return item
+
+            return paragraph
+        if action == "create_blockref":
+            name, insert = str(op["name"]), self._point(op["insert"])
+            if _find(doc.Blocks, name) is None:
+                raise ValueError(f"Unknown block {name!r}")
+            values = op.get("attributes") or {}
+
+            def block():
+                item = keep(space.InsertBlock(insert, name, 1.0, 1.0, 1.0, 0.0))
+                _write_attributes(item, values)
+                return item
+
+            return block
+        if action == "create_hatch":
+            loops = [[_xy(p[:2]) for p in loop] for loop in op["loops"]]
+            if not loops or any(len(loop) < 3 for loop in loops):
+                raise ValueError("Each hatch loop needs at least three points")
+            return lambda: self._hatch(space, loops, keep)
+        if action == "create_dimension":
+            return self._dimension(doc, op, keep)
+        raise ValueError(f"{action} is not available live. Use a DXF working copy.")
+
+    def _polyline(self, space, points, closed, bulges, keep):
+        item = keep(space.AddLightWeightPolyline(self._array([v for p in points for v in p])))
+        item.Closed = closed
+        for i, bulge in enumerate(bulges):
+            if bulge:
+                item.SetBulge(i, bulge)
+        return item
+
+    def _hatch(self, space, loops, keep):
+        hatch = keep(space.AddHatch(0, "SOLID", False))  # acHatchPatternTypePreDefined
+        edges = []  # Drawn only to define the hatch.
+
+        def add(item):
+            edges.append(item)
+            return item
+
+        try:
+            for i, loop in enumerate(loops):
+                self._polyline(space, loop, True, [], add)
+                edge = edges[-1]
+                nested = i and all(
+                    is_point_in_polygon_2d(Vec2(p), _ring(loops[0])) >= 0 for p in loop
+                )
+                append = hatch.AppendInnerLoop if nested else hatch.AppendOuterLoop
+                append(self._objects([edge]))
+            hatch.Evaluate()
+        finally:
+            for edge in edges:
+                edge.Delete()
+        return hatch
+
+    def _dimension(self, doc, op, keep):
+        start, end, base = (self._point(op[k]) for k in ("start", "end", "base"))
+        angle = math.radians(dimension_angle(op))
+        style = op.get("style")
+        if style and _find(doc.DimStyles, style) is None:
+            raise ValueError(f"Unknown dimension style {style!r}")
+        own = {}
+        if not style:
+            code = op.get("drawing_units") or int(doc.GetVariable("INSUNITS"))
+            if not code:
+                raise ValueError(
+                    "The drawing does not state its unit. Confirm it, then pass drawing_units"
+                )
+            mm = units.conversion_factor(code, units.MM)
+            text, size, factor = (
+                float(doc.GetVariable(v)) for v in ("DIMTXT", "DIMSCALE", "DIMLFAC")
+            )
+            if "scale" in op or not dimension_readable(mm, text * size, factor):
+                own = {
+                    "ScaleFactor": _number(op.get("scale", 100), True) / mm,
+                    "TextHeight": 2.5,
+                    "ArrowheadSize": 1.5,
+                    "ExtensionLineOffset": 2.0,
+                    "ExtensionLineExtend": 1.5,
+                    "TextGap": 1.0,
+                    "VerticalTextPosition": 1,  # acAbove
+                    "LinearScaleFactor": 1.0,
+                    "PrimaryUnitsPrecision": {4: 0, 5: 1}.get(code, 2),
+                }
+
+        def dimension():
+            item = keep(doc.ModelSpace.AddDimRotated(start, end, base, angle))
+            if style:
+                item.StyleName = style
+            for key, value in own.items():
+                setattr(item, key, value)
+            return item
+
+        return dimension
+
+    def _editor(self, doc, op, target, item, job):
+        """Return a function that changes one object. ``item`` is None for one this batch makes."""
+        action = op["action"]
         if action == "erase":
-            return item.Delete
+            return lambda: target().Delete()
         if action in ("move", "copy"):
-            origin, delta = point([0, 0]), point(op["delta"])
+            origin, delta = self._point([0, 0]), self._point(op["delta"][:2])
 
             def move():
-                obj = item.Copy() if action == "copy" else item
+                obj = target()
+                if action == "copy":
+                    obj = obj.Copy()
+                    job.trail.append(obj)
                 obj.Move(origin, delta)
+                return obj
 
             return move
-        if action in ("scale", "rotate"):
-            base = point(op.get("base", [0, 0]))
-            if action == "scale":
-                factor = number(op["factor"], True)
-                return lambda: item.ScaleEntity(base, factor)
-            angle = math.radians(number(op["angle"]))
-            return lambda: item.Rotate(base, angle)
-        raise ValueError("Unsupported live edit. Use a DXF working copy.")
+        x, y = _xy(op.get("base", [0, 0]))
+        base = self._point([x, y])
+        if action == "scale":
+            factor = _number(op["factor"], True)
+            return lambda: target().ScaleEntity(base, factor)
+        if action == "rotate":
+            angle = math.radians(_number(op["angle"]))
+            return lambda: target().Rotate(base, angle)
+        if action == "mirror":
+            axis = op.get("axis", "x")
+            if axis not in ("x", "y"):
+                raise ValueError("Use axis x or y")
+            along = self._point([x + 1, y] if axis == "x" else [x, y + 1])
+
+            def mirror():
+                old = target()
+                new = old.Mirror(base, along)
+                job.trail.append(new)
+                old.Delete()
+                for number, made in job.made.items():
+                    if made is old:
+                        job.made[number] = new
+                return new
+
+            return mirror
+        if action == "set_attributes":
+            values = op["attributes"]
+            if not values:
+                raise ValueError("Specify block attributes")
+            if item is not None:
+                _write_attributes(item, values, check_only=True)
+            return lambda: _write_attributes(target(), values)
+        if action in ("update", "modify"):
+            changes = self._changes(doc, op["changes"], item, job)
+
+            def update():
+                obj = target()
+                for key, value in changes.items():
+                    setattr(obj, key, value)
+
+            return update
+        raise ValueError(f"{action} is not available live. Use a DXF working copy.")
+
+    def _changes(self, doc, changes, item, job):
+        if not changes or set(changes) - set(PROPERTIES):
+            raise ValueError(f"Change one of {', '.join(PROPERTIES)}")
+        result = {}
+        for key, value in changes.items():
+            name = PROPERTIES[key]
+            if key in ("start", "end", "insert", "center"):
+                value = self._point(value[:2])
+            elif key in ("height", "radius"):
+                value = _number(value, True)
+            elif key == "rotation":
+                value = math.radians(_number(value))
+            elif key == "color":
+                value = _color(value)
+            elif key == "layer":
+                value = self._layer(doc, value, job)
+            elif key == "linetype" and _find(doc.Linetypes, value) is None:
+                raise ValueError(f"Load linetype {value} in the drawing first")
+            if item is not None:
+                try:
+                    getattr(item, name)
+                except Exception as exc:
+                    raise ValueError(f"This object has no {key} to change") from exc
+            result[name] = value
+        return result
+
+    def _ready(self, path):
+        """The open drawing, with a copy of its last saved version kept first."""
+        doc = self.current(path)
+        if doc.ReadOnly:
+            raise ValueError("The drawing is read-only. A colleague may have it open.")
+        if doc.GetVariable("CMDACTIVE"):
+            raise ValueError("Finish the active CAD command first")
+        file = self.ws.path(path, write=True)
+        stamp = _stamp(file)
+        previous = _backups.get(file)
+        if previous and previous[0] == stamp and Path(previous[1]).exists():
+            # Our own earlier step left the drawing unsaved. Its saved version is already kept.
+            return doc, previous[1]
+        if not doc.Saved:
+            raise ValueError("Save the drawing first, so that there is a version to go back to")
+        backup = self.ws.backup(file)
+        if not backup:
+            raise ValueError("No saved drawing to back up")
+        _backups[file] = (stamp, backup)
+        return doc, backup
 
     def execute(self, path, operations):
         if not 1 <= len(operations) <= 500:
             raise ValueError("Supply 1 to 500 live operations")
-        doc = self.current(path)
-        if not doc.Saved or doc.ReadOnly or doc.GetVariable("CMDACTIVE"):
-            raise ValueError("Save the writable drawing and finish active CAD commands first")
+        self.current(path)
+        job = _Job()
         tasks = []
+        doc = self.app.ActiveDocument
         for number, op in enumerate(operations, 1):
             with step(number, op):
-                tasks.append(self._prepare(doc, op))
-        backup = self.ws.backup(path)
-        if not backup:
-            raise ValueError("No saved drawing to back up")
+                tasks.append(self._prepare(doc, op, job))
+                if makes(op["action"]) or op["action"] == "mirror":
+                    job.makers.add(number)
+        doc, backup = self._ready(path)
+        number, new_layers = 0, []
         doc.StartUndoMark()
         try:
-            for task in tasks:
-                task()
+            for name in job.layers.values():
+                new_layers.append(doc.Layers.Add(name))
+            for number, task in enumerate(tasks, 1):
+                made = task()
+                if number in job.makers:
+                    job.made[number] = made
+            created = {n: str(item.Handle) for n, item in job.made.items()}
             doc.Regen(1)
         except Exception as exc:
-            raise RuntimeError(f"Check live drawing and use Undo. Backup {backup}") from exc
+            left = 0
+            for item in [*reversed(job.trail), *new_layers]:
+                try:
+                    item.Delete()
+                except com_error:  # Already deleted by the batch, or AutoCAD is busy.
+                    left += 1
+            clean = not job.touched and not left
+            raise RuntimeError(
+                f"Step {number} failed in AutoCAD: {exc}. "
+                + (
+                    "Everything it had added was removed."
+                    if clean
+                    else "Some changes may remain. Ask the user to press Undo once in AutoCAD."
+                )
+                + f" Backup {backup}"
+            ) from exc
         finally:
             doc.EndUndoMark()
         return Result(
-            self.name, str(path), len(operations), backup, "CAD Undo", "live, inspect before saving"
+            self.name,
+            str(path),
+            len(operations),
+            backup,
+            "CAD Undo",
+            "live and unsaved, the user can Undo once or save",
+            created,
+            list(job.layers.values()),
         )
+
+    def verify(self, path, rows):
+        """Refuse handles that name different objects in AutoCAD than in the exported copy."""
+        doc = self.current(path)
+        for row in rows:
+            try:
+                same = str(doc.HandleToObject(row["handle"]).Layer).casefold()
+            except com_error:
+                same = None
+            if same != row["layer"].casefold():
+                raise RuntimeError(
+                    "AutoCAD numbered these objects differently, so live edits by handle are unsafe. "
+                    "Use a DXF working copy."
+                )
+
+    def create_sheet(self, path, spec):
+        """Add a layout at a true scale. Existing layouts are not touched."""
+        self.current(path)
+        doc = self.app.ActiveDocument
+        names = [str(doc.Layouts.Item(i).Name) for i in range(doc.Layouts.Count)]
+        name = sheet_name(spec, names)
+        block, values = spec.get("title_block"), spec.get("attributes") or {}
+        if block and _find(doc.Blocks, block) is None:
+            raise ValueError(f"Unknown title block {block!r}")
+        if values and not block:
+            raise ValueError("sheet: attributes need a title_block")
+        doc, backup = self._ready(path)
+        previous = doc.ActiveLayout
+        automatic = doc.GetVariable("LAYOUTCREATEVIEWPORT")
+        layout = None
+        doc.StartUndoMark()
+        try:
+            doc.ActiveLayout = doc.Layouts.Item("Model")
+            low, high = doc.GetVariable("EXTMIN"), doc.GetVariable("EXTMAX")
+            page = resolve(spec, int(doc.GetVariable("INSUNITS")), [*low[:2], *high[:2]])
+            doc.SetVariable("LAYOUTCREATEVIEWPORT", 0)
+            layout = doc.Layouts.Add(name)
+            _page_setup(layout, page, spec.get("plot_style"))
+            doc.ActiveLayout = layout
+            width, height = page["size"]
+            view = doc.PaperSpace.AddPViewport(
+                self._point([width / 2, height / 2]), *map(float, page["view"])
+            )
+            view.Display(True)
+            view.Target = self._point(page["center"])
+            view.CustomScale = page["mm"] / page["scale"]
+            view.DisplayLocked = True
+            if block:
+                insert = doc.PaperSpace.InsertBlock(self._point([0, 0]), block, 1.0, 1.0, 1.0, 0.0)
+                _write_attributes(insert, values)
+        except Exception:
+            doc.ActiveLayout = previous
+            if layout is not None:
+                layout.Delete()
+            raise
+        finally:
+            doc.SetVariable("LAYOUTCREATEVIEWPORT", automatic)
+            doc.ActiveLayout = previous
+            doc.EndUndoMark()
+        return dict(summary(name, page), backup=backup, status="live and unsaved")
+
+    def plot(self, path, name):
+        """Plot one existing layout with its own page setup and return the PDF bytes."""
+        doc = self.current(path)
+        if doc.GetVariable("CMDACTIVE"):
+            raise ValueError("Finish the active CAD command first")
+        names = [str(doc.Layouts.Item(i).Name) for i in range(doc.Layouts.Count)]
+        sheets = [n for n in names if n.casefold() != "model"]
+        match = next((n for n in sheets if n.casefold() == str(name or "").casefold()), None)
+        if not match:
+            raise ValueError(
+                f"Choose a sheet to plot: {', '.join(sheets) or 'none'}. Or use create_sheet first"
+            )
+        layout = doc.Layouts.Item(match)
+        previous = doc.ActiveLayout
+        background = doc.GetVariable("BACKGROUNDPLOT")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            file = Path(folder) / "sheet.pdf"
+            try:
+                # A background plot reports success before the file exists.
+                doc.SetVariable("BACKGROUNDPLOT", 0)
+                doc.ActiveLayout = layout
+                done = doc.Plot.PlotToFile(str(file), PLOTTER)
+            finally:
+                doc.SetVariable("BACKGROUNDPLOT", background)
+                doc.ActiveLayout = previous
+            if not done or not file.is_file() or not file.stat().st_size:
+                raise RuntimeError(f"AutoCAD did not plot {match}. Check its page setup")
+            data = file.read_bytes()
+        meta = {"sheet": match, "size_mm": page_size(data), "plot_style": str(layout.StyleSheet)}
+        paper = sorted(float(v) for v in layout.GetPaperSize())
+        if meta["size_mm"] and any(abs(a - b) > 3 for a, b in zip(sorted(meta["size_mm"]), paper)):
+            meta["warning"] = (
+                f"The PDF is not the sheet's {paper[1]:.0f} x {paper[0]:.0f} mm, so its scale may "
+                "be wrong. Check the sheet's paper in Page Setup."
+            )
+        return data, meta
 
     def capture(self, path):
         import ctypes
