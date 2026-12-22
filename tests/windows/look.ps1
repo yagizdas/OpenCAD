@@ -38,10 +38,19 @@ function Save($name) {
     $image.Save("$PWD/screens/$name.png")
     "$name $($image.Width)x$($image.Height)"
 }
-function Click($name) {
+function Desktop($name) {
+    $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object Drawing.Bitmap $area.Width, $area.Height
+    [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+    $image.Save("$PWD/screens/$name.png")
+}
+function Find($name) {
     $root = $auto::FromHandle((Window))
     $match = New-Object System.Windows.Automation.PropertyCondition $auto::NameProperty, $name
-    $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $match)
+    $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $match)
+}
+function Click($name) {
+    $button = Find $name
     if (-not $button) { throw "No button named $name" }
     # The message Windows sends for a click. Posted, so a dialog cannot hold up this script.
     [void][Win]::PostMessage([IntPtr]$button.Current.NativeWindowHandle, 0xF5, 0, 0)
@@ -55,22 +64,22 @@ try {
     Start-Sleep 2
     $picker = [Win]::FindWindow("#32770", 0)
     if ($picker -eq 0) { throw "The folder window did not open" }
-    $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $image = New-Object Drawing.Bitmap $area.Width, $area.Height
-    [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
-    $image.Save("$PWD/screens/2b-folder.png")
+    Desktop "2b-folder"
     [void][Win]::PostMessage($picker, 0x10, 0, 0)
     Start-Sleep 1
     Click "Set up with Claude"; Save "3-no-claude-help"
     Click "Copy extension file path"; Save "4-copied"
     Click "Back"; Save "5-install"
     Click "Already installed? Try the sample"; Save "6-work"
-    $project = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CADAIF"
     $state = Get-Content (Join-Path $env:LOCALAPPDATA "InsaatCAD/Guide/active-project.json") | ConvertFrom-Json
     # Stand in for Claude finding the tools.
-    Set-Content -NoNewline (Join-Path $project ".insaat-$($state.Id).ready") "12"
+    [IO.File]::WriteAllText((Join-Path $state.Folder ".insaat-$($state.Id).ready"), "12")
     Start-Sleep 4
     Save "7-done"
+    Desktop "8-desktop"
+    $state | Format-List
+    Get-ChildItem -Force $state.Folder | Select-Object Name, Length | Format-Table
+    if (Find "Copy Excel request") { throw "The app did not notice the connection" }
 } finally {
     if (-not $app.HasExited) { $app.Kill() }
 }
