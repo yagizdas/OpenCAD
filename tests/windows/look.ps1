@@ -8,7 +8,9 @@ public static class Win { public struct R { public int L,T,Rt,B; }
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags); }
+[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, IntPtr t); }
 "@
 [void][Win]::SetProcessDPIAware()
 New-Item -ItemType Directory -Force screens | Out-Null
@@ -41,12 +43,24 @@ function Click($name) {
     $match = New-Object System.Windows.Automation.PropertyCondition $auto::NameProperty, $name
     $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $match)
     if (-not $button) { throw "No button named $name" }
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    # The message Windows sends for a click. Posted, so a dialog cannot hold up this script.
+    [void][Win]::PostMessage([IntPtr]$button.Current.NativeWindowHandle, 0xF5, 0, 0)
+    Start-Sleep -Milliseconds 700
 }
 try {
     Save "1-start"
     Click "Türkçe"; Save "2-start-tr"
     Click "English"
+    Click "Change"
+    Start-Sleep 2
+    $picker = [Win]::FindWindow("#32770", 0)
+    if ($picker -eq 0) { throw "The folder window did not open" }
+    $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object Drawing.Bitmap $area.Width, $area.Height
+    [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+    $image.Save("$PWD/screens/2b-folder.png")
+    [void][Win]::PostMessage($picker, 0x10, 0, 0)
+    Start-Sleep 1
     Click "Set up with Claude"; Save "3-no-claude-help"
     Click "Copy extension file path"; Save "4-copied"
     Click "Back"; Save "5-install"
