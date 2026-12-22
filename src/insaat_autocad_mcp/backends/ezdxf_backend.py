@@ -13,7 +13,7 @@ from ezdxf import recover
 
 from ..security import Workspace
 from . import accore_backend
-from .base import Result
+from .base import Result, step
 from .desktop import program_folders, run
 from .entities import entity
 
@@ -327,8 +327,9 @@ class EzdxfBackend:
             raise ValueError("Supply 1 to 500 operations")
 
         def batch(d):
-            for op in operations:
-                entity(d, op["action"], op)
+            for number, op in enumerate(operations, 1):
+                with step(number, op):
+                    entity(d, op["action"], op)
             return len(operations)
 
         result = self.change(batch)

@@ -7,8 +7,14 @@ from ezdxf import bbox, units
 from ..security import clean_text
 from .geometry.measure import is_self_intersecting
 from .renderer import extents
+from .rooms import detect_rooms
 from .standards import ALIASES
 from .takeoff import POLYS, polygon_area_perimeter, vertices
+
+
+def dimension_unit_ok(mm, factor):
+    """Labels in mm, cm, m, inch or foot are normal, and so are enlarged details up to 1:20."""
+    return bool(factor) and 0.04 <= mm / abs(factor) <= 25000
 
 
 def record(e):
@@ -95,6 +101,12 @@ def inspect_drawing(doc, limit=60):
     )
 
 
+# Spaces that are closed on purpose.
+NO_DOOR = re.compile(
+    r"[sş]aft|duct|void|baca|bo[sş]lu|galeri|ayd[ıi]nl[ıi]k|[ıi][sş][ıi]kl[ıi]k", re.IGNORECASE
+)
+
+
 def critique(doc, expected_units=None):
     issues = []
     seen = {}
@@ -135,6 +147,16 @@ def critique(doc, expected_units=None):
             info = record(e)
             value = info["measured"]
             override = info["text"]
+            if doc.units and isinstance(value, float) and e.dimtype in (0, 1, 3, 4):
+                style = e.override()
+                mm = units.conversion_factor(doc.units, units.MM)
+                factor = style.get("dimlfac", 1) or 1
+                if "<>" in override and not dimension_unit_ok(mm, factor):
+                    issue("dimension_scale", h, measured=value, displayed=value * abs(factor))
+                # A scale of 0 leaves the text size to the sheet.
+                text = style.get("dimtxt", 0) * style.get("dimscale", 1)
+                if text > 0 and value > 1000 * text:
+                    issue("dimension_unreadable", h, measured=value, text_height=text)
             if value is None or not isinstance(value, float):
                 issue("dimension_unverified", h)
             elif override != "<>" and "<>" not in override:
@@ -159,6 +181,13 @@ def critique(doc, expected_units=None):
             if key in seen:
                 issue("duplicate_segment", h, other=seen[key])
             seen[key] = h
+    try:
+        rooms = detect_rooms(doc)["rooms"]
+    except ValueError:
+        rooms = []  # No unit, which is reported above, or too many wall lines.
+    for room in rooms:
+        if room["access"] is False and room["named"] and not NO_DOOR.search(room["name"]):
+            issue("room_without_door", room=room["name"], area_m2=room["area"])
     active = []
     for x, X, y, Y, h in sorted(labels):
         active = [r for r in active if r[0] > x]
@@ -172,5 +201,5 @@ def critique(doc, expected_units=None):
         "issue_count": len(issues),
         "issues": issues[:200],
         "counts": dict(Counter(i["code"] for i in issues)),
-        "scope": "Model space, same-layer segments, approximate text bounds, numeric dimension overrides. Verify scale against a known length.",
+        "scope": "Model space, same-layer segments, approximate text bounds, numeric dimension overrides, named rooms with no door or passage found. Verify scale against a known length.",
     }

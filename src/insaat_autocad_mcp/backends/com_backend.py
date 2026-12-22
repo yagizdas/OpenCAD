@@ -12,7 +12,8 @@ from uuid import uuid4
 import ezdxf
 
 from . import message_filter
-from .base import Result
+from .base import Result, step
+from .entities import check_params
 
 PROGIDS = ("AutoCAD.Application", "ZWCAD.Application", "Gcad.Application", "GstarCAD.Application")
 _sta = threading.local()
@@ -119,6 +120,7 @@ class ComBackend:
             return self._array([*xy(pair), 0.0])
 
         action = op["action"]
+        check_params(action, op)
         space = doc.ModelSpace
         if action.startswith("create_"):
             layer = op.get("layer")
@@ -201,7 +203,10 @@ class ComBackend:
         doc = self.current(path)
         if not doc.Saved or doc.ReadOnly or doc.GetVariable("CMDACTIVE"):
             raise ValueError("Save the writable drawing and finish active CAD commands first")
-        tasks = [self._prepare(doc, op) for op in operations]
+        tasks = []
+        for number, op in enumerate(operations, 1):
+            with step(number, op):
+                tasks.append(self._prepare(doc, op))
         backup = self.ws.backup(path)
         if not backup:
             raise ValueError("No saved drawing to back up")

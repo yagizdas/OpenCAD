@@ -3,6 +3,7 @@
 import ezdxf
 from ezdxf.enums import TextEntityAlignment as Align
 
+from ..fields import check_fields
 from .geometry.faces import face_containing, planar_faces
 from .geometry.model import opening_from_dict, wall_from_dict
 from .geometry.openings import Line, opening_prims
@@ -85,8 +86,37 @@ def _rectangles(rooms, thickness):
     return walls, centers, hosts
 
 
+def _check_spec(spec):
+    """Name anything this tool cannot draw, instead of leaving it out quietly."""
+    custom = isinstance(spec, dict) and "walls" in spec
+    check_fields(
+        spec,
+        "plan",
+        optional=(
+            "rooms",
+            "openings",
+            "walls" if custom else "thickness",
+            "title",
+            "sheet",
+            "revision",
+            "preset",
+            "grid",
+        ),
+        hint="Draw anything else afterwards with cad_script_exec.",
+    )
+    fields = ("name", "at") if custom else ("name", "width", "height")
+    for i, room in enumerate(spec.get("rooms", [])):
+        check_fields(room, f"rooms[{i}]", fields, () if custom else ("x", "y"))
+    for i, op in enumerate(spec.get("openings", [])):
+        if "room" in op:
+            for key in ("side", "offset", "width", "kind"):
+                if key not in op:
+                    raise ValueError(f"openings[{i}]: missing {key}")
+
+
 def build_plan(spec=None, lang="en"):
     spec = villa(lang) if spec is None else spec
+    _check_spec(spec)
     rooms = spec.get("rooms", [])
     if "walls" in spec:
         raw = spec["walls"]
@@ -104,7 +134,13 @@ def build_plan(spec=None, lang="en"):
         op = {"id": f"O{i + 1}", **data}
         if "room" in op:
             side = op.pop("side")
-            host, base, length = hosts[op.pop("room"), side]
+            room = op.pop("room")
+            if (room, side) not in hosts:
+                raise ValueError(
+                    f"openings[{i}]: no {side!r} wall for room {room!r}. Rooms count from 0, "
+                    "sides are north, south, east or west"
+                )
+            host, base, length = hosts[room, side]
             if op["offset"] < 0 or op["offset"] + op["width"] > length:
                 raise ValueError("Opening falls outside the room")
             op.update(wall=host, offset=op["offset"] + base)

@@ -7,6 +7,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from functools import partial, wraps
+from inspect import signature
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -24,6 +25,7 @@ from .aec.standards import standardize
 from .aec.takeoff import export, takeoff
 from .backends.entities import entity
 from .config import Config
+from .fields import check_fields
 from .inbox import bring
 from .router import Router
 from .security import clean_text
@@ -47,8 +49,10 @@ Desktop, Documents or ChatGPT attachments into Drawings). Supply output for copi
 entity_action takes action and params. Model space, XY drawing units, degrees.
 create_line {start,end}, create_circle {center,radius}, create_arc {center,radius,start_angle,end_angle},
 create_polyline {points,closed}, create_rectangle {start,end}, create_text or create_mtext
-{insert,text,height}, create_dimension {base,start,end,angle}, create_hatch {loops},
+{insert,text,height}, create_dimension {base,start,end,angle,style,scale}, create_hatch {loops},
 create_blockref {name,insert,attributes}. Each accepts layer and color.
+Dimensions use the drawing's own current style if it is readable, or one made for scale (100 means 1:100).
+Unknown fields are refused. A refused batch names the step and changes nothing.
 list {where,limit,offset}, get/erase {handle}, update {handle,changes}, move/copy {handle,delta},
 rotate {handle,base,angle}, scale {handle,base,factor}, mirror {handle,base,axis},
 offset {handle,distance}, fillet {handle,other,radius}, modify_where {where,changes}.
@@ -84,6 +88,19 @@ class DrawingServer(MCPServer):
 
     receipt = None
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields = {}
+
+    async def call_tool(self, name, arguments, context=None):
+        # The SDK drops unknown arguments. A misspelled spec would then draw the demo plan.
+        if name in self.fields:
+            try:
+                check_fields(arguments or {}, name, optional=self.fields[name])
+            except (ValueError, TypeError) as exc:
+                raise ToolError(clean_text(str(exc))) from exc
+        return await super().call_tool(name, arguments, context)
+
     async def list_tools(self):
         tools = await super().list_tools()
         if self.receipt and tools:
@@ -112,6 +129,8 @@ def create_server(config=None):
 
     def tool(title, read=False, destructive=False, idempotent=None):
         def register(fn):
+            server.fields[fn.__name__] = tuple(signature(fn).parameters)
+
             @wraps(fn)
             async def wrapped(*args, **kwargs):
                 try:
@@ -217,7 +236,7 @@ def create_server(config=None):
     def drawing_critique(
         path: str | None = None, expected_units: int | None = None, live: bool = False
     ):
-        """Check boundaries, labels, duplicate segments, dimensions and units."""
+        """Check boundaries, labels, duplicate segments, dimensions, rooms without a door and units."""
         return critique(router.read(path, live), expected_units)
 
     @tool("Edit entities", destructive=True)

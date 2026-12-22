@@ -1,9 +1,51 @@
 import math
 
+from ezdxf import units
 from ezdxf.math import Matrix44, Vec2, intersection_line_line_2d, offset_vertices_2d
 
-from ..aec.critique import record
+from ..aec.critique import dimension_unit_ok, record
 from ..aec.standards import ensure_layer
+from ..fields import check_fields
+
+# Required fields, then optional ones. Everything else is refused.
+_STYLE = ("layer", "color")
+PARAMS = {
+    "create_line": (("start", "end"), _STYLE),
+    "create_circle": (("center", "radius"), _STYLE),
+    "create_arc": (("center", "radius", "start_angle", "end_angle"), _STYLE),
+    "create_polyline": (("points",), ("closed", "bulges", *_STYLE)),
+    "create_lwpolyline": (("points",), ("closed", "bulges", *_STYLE)),
+    "create_rectangle": (("start", "end"), _STYLE),
+    "create_text": (("insert", "text"), ("height", *_STYLE)),
+    "create_mtext": (("insert", "text"), ("height", *_STYLE)),
+    "create_blockref": (("name", "insert"), ("attributes", *_STYLE)),
+    "create_hatch": (("loops",), _STYLE),
+    "create_dimension": (
+        ("start", "end", "base"),
+        ("angle", "style", "scale", "drawing_units", *_STYLE),
+    ),
+    "list": ((), ("where", "limit", "offset")),
+    "modify_where": (("where", "changes"), ()),
+    "get": (("handle",), ()),
+    "erase": (("handle",), ()),
+    "update": (("handle", "changes"), ()),
+    "modify": (("handle", "changes"), ()),
+    "set_attributes": (("handle", "attributes"), ()),
+    "copy": (("handle", "delta"), ()),
+    "move": (("handle", "delta"), ()),
+    "rotate": (("handle", "angle"), ("base",)),
+    "scale": (("handle", "factor"), ("base",)),
+    "mirror": (("handle",), ("base", "axis")),
+    "offset": (("handle", "distance"), ()),
+    "fillet": (("handle", "other", "radius"), ()),
+}
+
+
+def check_params(action, p):
+    if action not in PARAMS:
+        raise ValueError(f"Unknown entity action {action!r}. Use {', '.join(PARAMS)}")
+    required, optional = PARAMS[action]
+    check_fields({k: v for k, v in p.items() if k != "action"}, action, required, optional)
 
 
 def _positive(value):
@@ -16,6 +58,47 @@ def _positive(value):
 def _writable(doc, name):
     if ensure_layer(doc, name).is_locked():
         raise ValueError(f"Unlock layer {name} first")
+
+
+def _dimension_style(doc, p):
+    """The office's current style when it suits the drawing, or a readable one made to scale."""
+    if "style" in p:
+        if p["style"] not in doc.dimstyles:
+            known = ", ".join(s.dxf.name for s in doc.dimstyles)
+            raise ValueError(f"Unknown dimension style {p['style']!r}. Use {known}")
+        return p["style"]
+    code = p.get("drawing_units", doc.units)
+    if not code:
+        raise ValueError("The drawing does not state its unit. Confirm it, then pass drawing_units")
+    mm = units.conversion_factor(code, units.MM)
+    current = doc.header.get("$DIMSTYLE", "Standard")
+    if "scale" not in p and current in doc.dimstyles and not current.upper().startswith("EZ"):
+        d = doc.dimstyles.get(current).dxf
+        height = d.dimtxt * d.dimscale * mm
+        if 50 <= height <= 1000 and dimension_unit_ok(mm, d.dimlfac):
+            return current
+    scale = _positive(p.get("scale", 100))
+    name = f"CADAIF-{scale:g}-{units.unit_name(code)}"
+    if name not in doc.dimstyles:
+        style = doc.dimstyles.add(name)
+        style.set_arrows(blk="ARCHTICK")
+        for key, value in {
+            "dimscale": scale / mm,  # Sizes below are millimetres on paper.
+            "dimtxt": 2.5,
+            "dimasz": 1.5,
+            "dimexo": 2,
+            "dimexe": 1.5,
+            "dimgap": 1,
+            "dimlfac": 1,
+            "dimtad": 1,
+            "dimtih": 0,
+            "dimtoh": 0,
+            "dimzin": 0,
+            "dimdsep": ord("."),  # Room areas use a point too.
+            "dimdec": {4: 0, 5: 1}.get(code, 2),
+        }.items():
+            style.dxf.set(key, value)
+    return name
 
 
 def _create(m, action, p):
@@ -65,8 +148,18 @@ def _create(m, action, p):
                 hatch.paths.add_polyline_path(loop, is_closed=True)
             return hatch
         case "create_dimension":
+            a_, b_ = Vec2(p["start"]), Vec2(p["end"])
+            upright = math.isclose(a_.x, b_.x, abs_tol=1e-9)
+            angle = float(p.get("angle", 90 if upright else 0))
+            if abs((b_ - a_).dot(Vec2.from_deg_angle(angle))) < 1e-9:
+                raise ValueError("This dimension measures zero. Check start, end and angle")
             dim = m.add_linear_dim(
-                base=p["base"], p1=p["start"], p2=p["end"], angle=p.get("angle", 0), dxfattribs=a
+                base=p["base"],
+                p1=p["start"],
+                p2=p["end"],
+                angle=angle,
+                dimstyle=_dimension_style(m.doc, p),
+                dxfattribs=a,
             )
             dim.render()
             return dim.dimension
@@ -137,6 +230,7 @@ def _modify(doc, e, changes):
 
 
 def entity(doc, action, p, dry_run=False):
+    check_params(action, p)
     m = doc.modelspace()
 
     def find(handle):

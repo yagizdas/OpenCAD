@@ -188,6 +188,64 @@ def _openings(gaps, evidence):
     return bridges, found
 
 
+def _meets(loop, gap):
+    """True when ``gap`` lies along an edge of the room outline."""
+    (ax, ay), (bx, by) = gap
+    mx, my = (ax + bx) / 2, (ay + by) / 2
+    width = math.dist(*gap)
+    for (x, y), (X, Y) in pairwise((*loop, loop[0])):
+        length = math.hypot(X - x, Y - y)
+        if length < 1:
+            continue
+        ux, uy = (X - x) / length, (Y - y) / length
+        if (
+            abs((bx - ax) * uy - (by - ay) * ux) <= 0.05 * width
+            and abs((mx - x) * uy - (my - y) * ux) <= 160
+            and 0 <= (mx - x) * ux + (my - y) * uy <= length
+        ):
+            return True
+    return False
+
+
+def _access(loops, gaps, bridges, openings, evidence):
+    """For each room True, False, or None when the drawing does not show enough to tell."""
+    if not any(o["kind"] == "door" for o in openings):
+        return [None] * len(loops)
+    windows = [o["at"] for o in openings if o["kind"] == "window"]
+    closed = set(bridges)
+    ways, seen = [], []
+    for gap in gaps:
+        if not 600 <= math.dist(*gap) <= 6000:
+            continue
+        middle = [(gap[0][i] + gap[1][i]) / 2 for i in (0, 1)]
+        if gap in closed:
+            seen.append(middle)
+            if any(math.dist(middle, w) <= 600 for w in windows):
+                continue
+        ways.append(gap)
+    # A door symbol that matches no break in a wall leaves its neighbours undecided.
+    loose = [
+        box
+        for kind, *box in evidence
+        if kind == "door"
+        and not any(
+            box[0] - 450 <= x <= box[2] + 450 and box[1] - 450 <= y <= box[3] + 450 for x, y in seen
+        )
+    ]
+    result = []
+    for loop in loops:
+        if any(_meets(loop, gap) for gap in ways):
+            result.append(True)
+            continue
+        xs, ys = zip(*loop)
+        near = any(
+            x <= max(xs) + 300 and X >= min(xs) - 300 and y <= max(ys) + 300 and Y >= min(ys) - 300
+            for x, y, X, Y in loose
+        )
+        result.append(None if near else False)
+    return result
+
+
 def _clusters(segments, cell=2500):
     """Separate plans on one sheet, so that each is solved on its own."""
     parent = {}
@@ -320,6 +378,7 @@ def detect_rooms(doc, lang="en", wall_layers=None):
             self.loop, self.holes, self.area = row[:3]
 
     loops = [_Loop(row) for row in found]
+    access = _access([row[0] for row in found], gaps, bridges, openings, plan.evidence)
     owned, written = defaultdict(list), defaultdict(list)
     outside = []
     for item in names:
@@ -378,6 +437,7 @@ def detect_rooms(doc, lang="en", wall_layers=None):
                 "source": source,
                 "layer": layer,
                 "checks": checks,
+                "access": access[i],
                 "points": [plan.back(p) for p in loop],
                 "holes": [[plan.back(p) for p in h] for h in holes],
             }
