@@ -60,6 +60,12 @@ class GuideCheck {
         var gpt=claude.Attach("chatgpt",storage);
         Check(gpt.Id!=claude.Id && gpt.Folder==claude.Folder && !gpt.Verified(),"Second connection is not separate");
         Check(Project.Load(storage).Id==claude.Id && Project.Load(storage,"chatgpt").Id==gpt.Id,"Connections share state");
+        string rules=Path.Combine(gpt.Folder,"AGENTS.md"), reviewer=Path.Combine(gpt.Folder,".codex","agents","drawing-reviewer.toml");
+        Check(File.Exists(rules) && File.ReadAllText(reviewer).Contains("You cannot edit"),"ChatGPT project files are missing");
+        File.WriteAllText(rules,"Our own rules");
+        claude.Attach("chatgpt",storage);
+        Check(File.ReadAllText(rules)=="Our own rules","Replaced someone's project rules");
+        gpt=Project.Load(storage,"chatgpt");
         string tools=Path.Combine(root,"gpt-tools");
         ChatGpt.Extract(gpt.Extension(storage),tools);
         Check(File.Exists(Path.Combine(tools,"src","insaat_autocad_mcp","server.py")),"Tools were not extracted");
@@ -146,17 +152,19 @@ class GuideCheck {
             Check(p.Request(Project.Sample,"excel").Contains("Takeoffs"),"Missing Excel destination");
             Check(p.Request("a.pdf","pdf").Contains("a.pdf"),"Missing PDF filename");
             var guide=new Guide { Lang=lang, PathText=@"C:\Users\Demo\Documents\CADAIF", Original=Project.Sample, Selection=Project.Sample };
-            foreach (string page in new[]{"start","install","help","lt","done","update","updating","gpt","gptwork","gptwait","gpthelp","work","pdf"}) {
+            foreach (string page in new[]{"start","install","help","lt","done","doneboth","update","updateboth","updating","gpt","gptwork","gptwait","gpthelp","work","pdf"}) {
                 if (page=="pdf") guide.Original=guide.Selection="A-104.pdf";
-                guide.Latest=Project.Latest().ToString(); guide.Version=page.StartsWith("updat")?"1.5.0":guide.Latest;
-                guide.Verified=page=="done"||page.StartsWith("updat")||page=="work"||page=="pdf";
+                guide.Latest=Project.Latest().ToString(); guide.Version=page.StartsWith("updat")?"1.6.0":guide.Latest;
+                guide.Verified=page.StartsWith("done")||page.StartsWith("updat")||page=="work"||page=="pdf";
                 guide.Gpt=page.StartsWith("gpt");
+                guide.Other=page=="updateboth"?"old":page=="doneboth"?"ready":"";
+                string view=page.Replace("both","");
                 guide.Outdated=page.StartsWith("updat");
                 guide.Notice=page=="gptwork"?guide.T("2 of 3: Installing Python tools…","2/3: Python araçları kuruluyor…"):
                     page=="help"||page=="gpthelp"||page=="lt"||page=="work"||page=="gpt"?guide.T(
                         "Copied. Open a chat in Claude Desktop, press Ctrl+V and send when ready.",
                         "Kopyalandı. Claude Desktop’ta sohbet açın, Ctrl+V ile yapıştırıp hazır olduğunuzda gönderin."):null;
-                var items=guide.Page(page);
+                var items=guide.Page(view);
                 foreach(var element in items) {
                     Check(element.X>=0 && element.X+element.W<=Guide.Width &&
                         element.Y>=0 && element.Y+element.H<=Guide.Height,"Guide item outside the window");
@@ -166,7 +174,7 @@ class GuideCheck {
                                   element.Y+element.H<=other.Y || element.Y>=other.Y+other.H,
                                 "Two actions overlap");
                 }
-                File.WriteAllText(Path.Combine(args[0],lang+"-"+page+".svg"),Drawing(guide,page,items));
+                File.WriteAllText(Path.Combine(args[0],lang+"-"+page+".svg"),Drawing(guide,view,items));
             }
         }
         Console.WriteLine("Windows assembly verified for English and Turkish setup, resume, import and request creation.");

@@ -28,8 +28,8 @@ runtime="$home/runtime-1.0"
 if [[ ! -x "$runtime/bin/python" ]]; then uv venv --python 3.13 "$runtime"; fi
 uv pip install --python "$runtime/bin/python" "$pack/Package"
 mkdir "$folder"
-for item in .mcp.json CLAUDE.md .claude; do
+for item in .mcp.json CLAUDE.md .claude AGENTS.md .agents .codex; do
   ditto "$pack/Sample-Workspace/$item" "$folder/$item"
 done
 "$runtime/bin/python" -I -m insaat_autocad_mcp.doctor --workspace "$folder" --language "$lang" --configure-client --open
-echo "Ready. Open $folder in Claude Code or select it in the Claude Desktop extension."
+echo "Ready. Open $folder in ChatGPT, Codex or Claude Code, or select it in the Claude Desktop extension."

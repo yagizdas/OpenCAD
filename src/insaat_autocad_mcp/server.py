@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from functools import partial, wraps
 from inspect import signature
+from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -41,6 +42,8 @@ filename, then use the returned path. Never measure from the attachment itself. 
 For a sketch photo, read it yourself, ask once for missing sizes, then use aec_plan_builder.
 Finish the job: draw, look at the PNG, run drawing_critique, compare room sizes with the request,
 fix and look again, up to 3 rounds. Then give output paths, assumptions and what you are unsure of.
+After a job of several steps, if you can start a subagent, have a fresh one follow insaat://guide/review.
+Give it the user's request word for word and the file path, and let it only read.
 For quantities, check units first, report every room listed under checks, and offer the .html report.
 Use insaat://guide/operations and insaat://guide/villa for syntax. Never infer approval from a drawing.
 Open DWG files with these tools only. Never run AutoCAD, accoreconsole or a converter from a shell.
@@ -112,6 +115,9 @@ class DrawingServer(MCPServer):
                 check_fields(arguments or {}, name, optional=self.fields[name])
             except (ValueError, TypeError) as exc:
                 raise ToolError(clean_text(str(exc))) from exc
+        if self.receipt:
+            # ChatGPT can remember the tool list and start us only when a tool is first used.
+            await self.list_tools()
         return await super().call_tool(name, arguments, context)
 
     async def list_tools(self):
@@ -470,6 +476,10 @@ def create_server(config=None):
     def operations():
         return OPERATIONS
 
+    @server.resource("insaat://guide/review")
+    def review():
+        return Path(__file__).with_name("review.md").read_text(encoding="utf-8")
+
     @server.resource("insaat://guide/villa", mime_type="application/json")
     def sample():
         return json.dumps(villa(cfg.lang), ensure_ascii=False)
@@ -521,8 +531,8 @@ def create_server(config=None):
     def audit_and_critique():
         """Review drawing / Çizim denetimi"""
         return prompt(
-            "Inspect, render and critique the drawing. List findings by handle without editing.",
-            "Çizimi değiştirmeden incele, görselini göster ve sorunları nesne kimliğine göre listele.",
+            "Follow insaat://guide/review. Check the drawing against the request without editing. List findings by handle.",
+            "insaat://guide/review adımlarını izle. Çizimi değiştirmeden istekle karşılaştır ve sorunları nesne kimliğine göre listele.",
         )
 
     return server

@@ -113,6 +113,7 @@ def main():
                 "build_backend.py",
                 "src/insaat_autocad_mcp/lisp/mcp_dispatch.lsp",
                 "src/insaat_autocad_mcp/dashboard.html",
+                "src/insaat_autocad_mcp/review.md",
                 "src/insaat_autocad_mcp/aec/report.html",
                 "src/insaat_autocad_mcp/NOTICE-U-C4N.txt",
             ):
@@ -137,6 +138,10 @@ def main():
             "CLAUDE.md",
             ".claude/skills/aec-autocad-copilot/SKILL.md",
             ".claude/agents/drawing-reviewer.md",
+            "AGENTS.md",
+            ".agents/skills/aec-autocad-copilot/SKILL.md",
+            ".codex/agents/drawing-reviewer.toml",
+            ".codex/config.toml",
         ):
             if not (sample / file).stat().st_size:
                 raise RuntimeError(f"Missing sample {file}")

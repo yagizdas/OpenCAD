@@ -7,8 +7,8 @@ using System.IO;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("CADAIF")]
-[assembly: System.Reflection.AssemblyDescription("Drawing review and quantity takeoffs for Claude and ChatGPT")]
-[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyDescription("Drawing review and quantity takeoffs for ChatGPT and Claude")]
+[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
 
 namespace Insaat {
     sealed class App : Form {
@@ -66,12 +66,11 @@ namespace Insaat {
                 if (current!=null && !guide.Verified && current.Verified()) {
                     guide.Verified=true;
                     poll.Stop();
-                    CheckVersion();
-                    ShowPage("done");
+                    Finished();
                 } else if (current!=null && guide.Verified && current.FinishUpdate(storage,true)) {
                     poll.Stop();
-                    CheckVersion();
-                    if (view!="work") ShowPage("done");
+                    if (view=="work") CheckVersion();
+                    else Finished();
                 }
             };
             ShowPage(current==null?"start":guide.Verified && guide.Outdated?"update":Home());
@@ -84,11 +83,22 @@ namespace Insaat {
             Native.TitleBar(Handle);
         }
 
-        // Show an outdated connection first, then a working one.
+        // One app is done. Go on to the other when it is connected too and still has old tools.
+        void Finished() {
+            CheckVersion();
+            if (guide.Other=="old") Use(Project.Load(storage,Other()));
+            ShowPage(guide.Outdated?"update":"done");
+        }
+
+        string Other() { return guide.Gpt?"claude":"chatgpt"; }
+
+        // Show an outdated connection first, then a working one. Between equals, the latest one set up.
         Project FirstConnection() {
             Project best=null;
             int rank=0;
-            foreach (string client in new[] {"claude","chatgpt"}) {
+            string[] clients={"chatgpt","claude"};
+            Array.Sort(clients,(a,b)=>Project.Changed(storage,b).CompareTo(Project.Changed(storage,a)));
+            foreach (string client in clients) {
                 var project=Project.Load(storage,client);
                 if (project==null) continue;
                 project.FinishUpdate(storage,true);
@@ -136,7 +146,8 @@ namespace Insaat {
                 guide.Notice=null;
                 if (e.Error==null) {
                     Use(current);
-                    ShowPage(guide.Verified && current.PendingId==null?"done":"gptwait");
+                    if (guide.Verified && current.PendingId==null) Finished();
+                    else ShowPage("gptwait");
                     return;
                 }
                 guide.Notice=guide.T("Could not connect. Check your internet connection and try again.",
@@ -153,6 +164,8 @@ namespace Insaat {
             guide.Version=installed==null?"?":installed.ToString();
             guide.Latest=Project.Latest().ToString();
             guide.Outdated=current.Outdated(storage);
+            var other=Project.Load(storage,Other());
+            guide.Other=other==null || !other.Verified()?"":other.Outdated(storage)?"old":"ready";
         }
 
         void UseSample() {
@@ -179,6 +192,7 @@ namespace Insaat {
                     if (item.Style=="primary" && main==null) main=control;
                 } else control=new TextTile(item.Style,scale);
                 control.Text=item.Text;
+                if (item.Style=="choice") control.AccessibleName=item.Text.Replace("\n",". ");
                 control.TabIndex=order++;
                 if (item.Style=="field") tip.SetToolTip(control,item.Text);
                 if (item.Style=="switch") backdrop=control;
@@ -245,7 +259,7 @@ namespace Insaat {
                         ShowPage("gpt"); break;
                     case "connect": Connect(); break;
                     case "other":
-                        string client=guide.Gpt?"claude":"chatgpt";
+                        string client=Other();
                         Use(Project.Load(storage,client) ?? current.Attach(client,storage));
                         ShowPage(Home()); break;
                     case "showConfig":
@@ -255,6 +269,16 @@ namespace Insaat {
                             guide.Notice=guide.T("No settings file yet. Connect first.","Ayar dosyası henüz yok. Önce bağlayın.");
                             ShowPage("help");
                         }
+                        break;
+                    case "test":
+                        Clipboard.SetText(guide.T("Use CADAIF to run cad_status and tell me whether it is ready.",
+                            "CADAIF ile cad_status çalıştır ve hazır olup olmadığını söyle."));
+                        guide.Notice=guide.T("Copied. Paste it into a new chat in Work or Codex and send it.",
+                            "Kopyalandı. Work veya Codex’te yeni bir sohbete yapıştırıp gönderin.");
+                        ShowPage("gptwait"); break;
+                    case "updateGpt": case "updateClaude":
+                        Use(Project.Load(storage,action=="updateGpt"?"chatgpt":"claude") ?? current);
+                        if (guide.Gpt) Connect(); else HandOff();
                         break;
                     case "extension": case "update":
                         if (guide.Gpt) Connect(); else HandOff();
@@ -270,6 +294,7 @@ namespace Insaat {
                         current=null;
                         guide.Version="";
                         guide.Outdated=false;
+                        guide.Other="";
                         UseSample(); ShowPage("start"); break;
                     case "lt": ShowPage("lt"); break;
                     case "register":
@@ -320,7 +345,7 @@ namespace Insaat {
                         ShowPage("work"); break;
                 }
             } catch (Exception ex) {
-                var message=action=="prepare"?
+                var message=action.StartsWith("prepare")?
                     guide.T("Couldn't prepare this folder. Choose a different local folder.",
                         "Bu klasör hazırlanamadı. Başka bir yerel klasör seçin."):
                     guide.T("Could not finish. Check file access and try again.",

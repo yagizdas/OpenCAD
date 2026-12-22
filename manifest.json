@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "insaat-autocad-mcp",
   "display_name": "CADAIF",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Review drawings, draft floor plans and export construction quantities in English or Turkish.",
   "author": {"name": "CADAIF"},
   "icon": "icon.png",

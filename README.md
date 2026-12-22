@@ -3,7 +3,7 @@
 <h1 align="center">CADAIF</h1>
 
 <p align="center">
-  Ask Claude or ChatGPT to draft, check and measure your CAD drawings.<br>
+  Ask ChatGPT or Claude to draft, check and measure your CAD drawings.<br>
   For architecture and construction teams, in English and Turkish.<br>
   <sub>CAD + AI. Say it like <i>kadayıf</i>, the Turkish dessert.</sub>
 </p>
@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/yagizdas/OpenCAD/releases/latest/download/CADAIF-Windows.exe"><b>Download for Windows</b></a>
   ·
-  <a href="https://github.com/yagizdas/OpenCAD/releases/latest/download/Friend-Starter-Pack.zip">Mac and Claude Code</a>
+  <a href="https://github.com/yagizdas/OpenCAD/releases/latest/download/Friend-Starter-Pack.zip">Mac, Codex and Claude Code</a>
   ·
   <a href="installers/HOW_TO_USE.md">Guide / Kılavuz</a>
   ·
@@ -20,7 +20,7 @@
 
 ![A four-room villa plan drawn with CADAIF, with room areas, doors, windows and grid lines](docs/sample-plan.png)
 
-CADAIF gives Claude, and ChatGPT in beta, a set of local CAD tools. Describe the job in plain language and get drawings, previews and Excel quantity sheets in your project folder. You can work with DXF files without owning AutoCAD.
+CADAIF gives ChatGPT and Claude the same set of local CAD tools. Describe the job in plain language and get drawings, previews and Excel quantity sheets in your project folder. You can work with DXF files without owning AutoCAD.
 
 ## What you can do
 
@@ -50,27 +50,45 @@ For longer jobs, copy a [ready-made prompt](installers/PROMPTS.md) in English or
 
 ## Get started
 
-### Windows with Claude Desktop
+### Windows
 
-1. Download [CADAIF-Windows.exe](https://github.com/yagizdas/OpenCAD/releases/latest/download/CADAIF-Windows.exe) and open it.
-2. Choose English or Türkçe, click **Set up with Claude** and approve the extension in Claude Desktop.
-3. When you see the green tick, you’re done. Close the app and ask Claude to work on your projects.
+You need the [ChatGPT](https://chatgpt.com/download) or [Claude](https://claude.com/download) desktop app, signed in, and an internet connection for the first setup.
 
-Your drawings live in the project folder, `Documents\CADAIF` by default. After setup you only need Claude Desktop open.
+1. Download [CADAIF-Windows.exe](https://github.com/yagizdas/OpenCAD/releases/latest/download/CADAIF-Windows.exe), open it and choose English or Türkçe.
+2. Choose the AI app you use:
 
-You need .NET Framework 4.7.2 or later, a Claude Desktop account and an internet connection for the first setup.
+   | ChatGPT | Claude |
+   | --- | --- |
+   | Click **Download and connect**. | Approve the extension in Claude Desktop. |
+   | Quit ChatGPT completely and reopen it. | Start a new chat if the app is still waiting. |
+   | Start a chat in Work or Codex and send the test message. | |
 
-**Updating:** download the new app and open it. If your tools are older, the app offers an update. Your project folder stays the same.
+3. When you see the green tick, you’re done. Close the app and ask for work on your projects.
 
-### Windows with ChatGPT (beta)
+**Using both?** Choose **Connect ChatGPT too** or **Connect Claude too** at the end. They share one project folder.
 
-1. Install the [ChatGPT desktop app](https://chatgpt.com/download) and sign in.
-2. Open CADAIF, choose **Set up with ChatGPT (beta)** and click **Download and connect**. If you already use Claude, choose **Connect ChatGPT too** instead.
-3. Quit ChatGPT completely, reopen it and start a chat in Work or Codex.
+**Updating:** download the new app and open it. It offers an update for each app you connected. Your project folder stays the same, `Documents\CADAIF` by default.
 
-CADAIF downloads [uv](https://github.com/astral-sh/uv), Python and its packages, about 400 MB on disk. It then adds itself to the settings file ChatGPT shares with Codex, after saving a backup. ChatGPT in the browser can't use local tools, and normal Chat may not either.
+<details>
+<summary>What each setup changes on your PC</summary>
 
-### Mac, Claude Code or manual setup
+- **ChatGPT:** CADAIF downloads [uv](https://github.com/astral-sh/uv), Python and its packages, about 400 MB on disk. It adds itself to the settings file ChatGPT shares with Codex, after saving a backup. It also puts its drafting rules and a drawing reviewer in the project folder. ChatGPT in the browser can't use local tools, and normal Chat may not either.
+- **Claude:** Claude Desktop installs the extension and downloads what it needs. You can remove it under Extensions.
+- The CADAIF app needs .NET Framework 4.7.2 or later.
+
+</details>
+
+### How the second check works
+
+After a longer job, the AI app can start a separate reviewer that sees your request and the drawing, but not the first chat's reasoning. It runs inside your ChatGPT or Claude app and uses your normal plan. CADAIF makes no API calls of its own.
+
+| App | Second check |
+| --- | --- |
+| ChatGPT in Work or Codex | Automatic when the chat is opened in the project folder. The reviewer is told not to edit. |
+| Claude Code | Automatic in the project from the starter pack. The reviewer has no editing tools. |
+| Claude Desktop chat | Paste the second opinion prompt from [PROMPTS.md](installers/PROMPTS.md) into a new chat. |
+
+### Mac, Codex, Claude Code or manual setup
 
 Download [Friend-Starter-Pack.zip](https://github.com/yagizdas/OpenCAD/releases/latest/download/Friend-Starter-Pack.zip), unzip it and open `QuickStart-Dashboard.html`. It walks you through the Claude Desktop extension or the Claude Code installer.
 
@@ -90,7 +108,7 @@ All downloads are on the [releases page](https://github.com/yagizdas/OpenCAD/rel
 
 ## Your files and privacy
 
-- The tools run on your computer and need no API key. **What they return to Claude or ChatGPT, including drawing content and previews, is sent to that service.** Follow your company's policy for confidential projects.
+- The tools run on your computer and need no API key. **What they return to ChatGPT or Claude, including drawing content and previews, is sent to that service.** Follow your company's policy for confidential projects.
 - CADAIF edits files only in your project folder. When you name a drawing, it can also look for that DXF, DWG or PDF by file name in Downloads, Desktop, Documents and ChatGPT's attachments, and copy it in. The original stays as it is.
 - Choose a dedicated project folder, not your whole home folder.
 - CADAIF keeps a small search index in `.cad_index` in the project folder. You can delete it at any time.

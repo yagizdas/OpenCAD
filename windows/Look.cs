@@ -28,7 +28,7 @@ namespace Insaat {
             Hover=0x1D4468, Press=0x0A1D31, MintPaper=0xE6F8F3;
 
         static readonly string[] Styles={"title","body","label","small","field","wait","notice","tick","switch","picked","plain",
-            "primary","secondary","link","linkRight","linkCenter"};
+            "primary","secondary","choice","link","linkRight","linkCenter"};
         public static bool Known(string style) { return Array.IndexOf(Styles,style)>=0; }
 
         // Draw one element with its corner at 0, 0.
@@ -70,6 +70,12 @@ namespace Insaat {
                 case "secondary":
                     ink.Box(.5f,.5f,w-1,h-1,9,down?Edge:hot?Mist:Paper,Edge);
                     ink.Text(text,6,0,w-12,h,15,true,Navy,1);
+                    break;
+                case "choice": // An app's name, then what connecting it involves. Both apps look the same.
+                    string[] lines=text.Split('\n');
+                    ink.Box(.75f,.75f,w-1.5f,h-1.5f,10,down?Edge:hot?Mist:Paper,hot?Teal:Quiet,1.5f);
+                    ink.Text(lines[0],8,11,w-16,30,19,true,Navy,1,false,false);
+                    ink.Text(lines[1],12,42,w-24,22,13,false,Quiet,1,true);
                     break;
                 case "link": case "linkRight": case "linkCenter":
                     ink.Text(text,0,0,w,h,14,true,down?Navy:Teal,style=="link"?0:style=="linkRight"?2:1,false,false,hot);

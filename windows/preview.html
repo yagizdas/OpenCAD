@@ -36,7 +36,7 @@ a:hover{background:#1d4468}
 const pages=@PAGES@;
 const el=id=>document.getElementById(id);
 let lang="en",view="start";
-const captions=[["start","Set up","Kurulum"],["install","Connect","Bağlantı"],["done","Done","Hazır"],["update","Update","Güncelleme"],["updating","Approve","Onay"],["work","Excel takeoff","Excel metrajı"],["pdf","PDF review","PDF kontrolü"],["gpt","ChatGPT","ChatGPT"],["gptwork","Installing","Yükleme"],["gptwait","Restart","Yeniden aç"],["gpthelp","ChatGPT help","ChatGPT yardımı"],["help","Help","Yardım"],["lt","AutoCAD LT","AutoCAD LT"]];
+const captions=[["start","Set up","Kurulum"],["install","Connect","Bağlantı"],["done","Done","Hazır"],["doneboth","Both connected","İkisi de bağlı"],["update","Update","Güncelleme"],["updateboth","Update both","İkisini güncelle"],["updating","Approve","Onay"],["work","Excel takeoff","Excel metrajı"],["pdf","PDF review","PDF kontrolü"],["gpt","ChatGPT","ChatGPT"],["gptwork","Installing","Yükleme"],["gptwait","Restart","Yeniden aç"],["gpthelp","ChatGPT help","ChatGPT yardımı"],["help","Help","Yardım"],["lt","AutoCAD LT","AutoCAD LT"]];
 function render(){
     const tr=lang==="tr";
     document.documentElement.lang=lang;

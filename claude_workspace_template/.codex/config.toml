@@ -1,0 +1,12 @@
+# ChatGPT and Codex read this once you trust the project. Setup fills in the paths.
+[mcp_servers.cadaif]
+command = "insaat-autocad-mcp"
+args = []
+startup_timeout_sec = 90
+tool_timeout_sec = 300
+
+[mcp_servers.cadaif.env]
+INSAAT_WORKSPACE = "."
+INSAAT_LANG = "en"
+INSAAT_BACKEND = "auto"
+PYTHONUTF8 = "1"

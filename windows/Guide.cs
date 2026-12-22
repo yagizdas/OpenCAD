@@ -16,11 +16,16 @@ namespace Insaat {
         public const int PanelEdge=14, PanelWidth=318, Left=372, Column=508, Half=248, Second=632, End=880;
         public string Lang, PathText, Selection, Original, Notice, Version="", Latest="";
         public bool Verified, Outdated, Gpt;
+        // The AI app that is not on screen: "" when not connected, "old" when it needs an update, or "ready".
+        public string Other="";
         readonly List<Item> items = new List<Item>();
         public string T(string en, string tr) { return Lang=="tr" ? tr : en; }
 
         string Ai { get { return Gpt?"ChatGPT":"Claude"; } }
         string To { get { return Gpt?"ChatGPT’ye":"Claude’a"; } }
+        string OtherAi { get { return Gpt?"Claude":"ChatGPT"; } }
+        string UpdateGpt { get { return T("Update ChatGPT","ChatGPT’yi güncelle"); } }
+        string UpdateClaude { get { return T("Update Claude","Claude’u güncelle"); } }
 
         void Add(string style, string text, int x, int y, int w, int h, string action="") {
             items.Add(new Item(style,text,x,y,w,h,action));
@@ -52,17 +57,20 @@ namespace Insaat {
                 Add(Lang=="en"?"picked":"plain","English",End-179,27,88,32,"en");
                 Add(Lang=="tr"?"picked":"plain","Türkçe",End-91,27,88,32,"tr");
                 Right("title",T("Set up CADAIF","CADAIF’ı kurun"),92,44);
-                Right("body",T("Connect Claude or ChatGPT to your drawings. A sample villa is included, so you can try it straight away.",
-                    "Claude’u veya ChatGPT’yi çizimlerinize bağlayın. Hemen deneyebilmeniz için örnek bir villa da hazır."),146,52);
-                Right("label",T("Project folder","Proje klasörü"),222,24);
-                Add("field",PathText,Left,252,392,46);
-                Add("secondary",T("Change","Değiştir"),Left+404,252,104,46,"pick");
+                Right("body",T("Connect your AI app to your drawings. A sample villa is included, so you can try it straight away.",
+                    "Yapay zekâ uygulamanızı çizimlerinize bağlayın. Hemen deneyebilmeniz için örnek bir villa da hazır."),142,52);
+                Right("label",T("Project folder","Proje klasörü"),206,24);
+                Add("field",PathText,Left,234,392,46);
+                Add("secondary",T("Change","Değiştir"),Left+404,234,104,46,"pick");
                 Right("small",T("Your AI app can edit files here, and copy drawings you name from Downloads, Desktop or Documents. Setup needs internet.",
-                    "Yapay zekâ buradaki dosyaları düzenler, adını verdiğiniz çizimleri İndirilenler, Masaüstü ve Belgeler’den kopyalar. Kurulumda internet gerekir."),312,62);
-                Pair("primary",T("Set up with Claude","Claude ile kur"),"prepare",
-                    "secondary",T("Set up with ChatGPT (beta)","ChatGPT ile kur (beta)"),"prepareGpt",424,50);
-                Pair("linkCenter",T("Get Claude Desktop","Claude Desktop’ı indir"),"download",
-                    "linkCenter",T("Get ChatGPT","ChatGPT’yi indir"),"downloadGpt",484,34);
+                    "Yapay zekâ buradaki dosyaları düzenler, adını verdiğiniz çizimleri İndirilenler, Masaüstü ve Belgeler’den kopyalar. Kurulumda internet gerekir."),290,44);
+                Right("label",T("Which AI app do you use?","Hangi yapay zekâ uygulamasını kullanıyorsunuz?"),354,24);
+                Pair("choice",T("ChatGPT\nOne download and a restart","ChatGPT\nBir indirme, bir yeniden açma"),"prepareGpt",
+                    "choice",T("Claude\nOne approval in the app","Claude\nUygulamada tek onay"),"prepare",386,78);
+                Pair("linkCenter",T("Get ChatGPT","ChatGPT’yi indir"),"downloadGpt",
+                    "linkCenter",T("Get Claude Desktop","Claude Desktop’ı indir"),"download",472,34);
+                Right("small",T("Use both? Connect one now and add the other at the end.",
+                    "İkisini de mi kullanıyorsunuz? Birini şimdi bağlayın, diğerini en sonda ekleyin."),526,40);
             } else if (view == "gpt") {
                 Top("","",T("Use Claude instead","Claude’u kullan"),"other");
                 Right("title",T("Connect ChatGPT","ChatGPT’yi bağlayın"),92,44);
@@ -71,7 +79,8 @@ namespace Insaat {
                 Right("body",T("Your other ChatGPT settings stay the same. A backup is saved next to the settings file.",
                     "Diğer ChatGPT ayarlarınız değişmez. Ayar dosyasının yanına bir yedek kaydedilir."),212,52);
                 Right("primary",T("Download and connect","İndir ve bağla"),292,50,"connect");
-                Right("notice",Notice??"",358,56);
+                Right("linkCenter",T("Don’t have the desktop app? Get ChatGPT","Masaüstü uygulaması yok mu? ChatGPT’yi indir"),350,36,"downloadGpt");
+                Right("notice",Notice??"",398,56);
                 Right("small",T("Downloads uv from GitHub, then Python and its packages. This needs internet and can take a few minutes. ChatGPT in the browser can’t use local tools.",
                     "GitHub’dan uv, ardından Python ve paketleri indirilir. İnternet gerekir ve birkaç dakika sürebilir. Tarayıcıdaki ChatGPT yerel araçları kullanamaz."),480,64);
             } else if (view == "gptwork") {
@@ -81,11 +90,12 @@ namespace Insaat {
                 Right("wait",Notice??"",222,52);
             } else if (view == "gptwait") {
                 Right("title",T("Restart ChatGPT","ChatGPT’yi yeniden açın"),92,44);
-                Right("body",T("Quit ChatGPT completely and open it again. Then start a new chat in Work or Codex. Keep this window open.",
-                    "ChatGPT’yi tamamen kapatıp yeniden açın. Work veya Codex’te yeni bir sohbet başlatın. Bu pencere açık kalsın."),146,74);
-                Right("wait",T("Waiting for ChatGPT to find the drawing tools…","ChatGPT’nin çizim araçlarını bulması bekleniyor…"),238,52);
-                Right("secondary",T("Still waiting? Show help","Hâlâ bekliyor mu? Yardımı aç"),314,48,"help");
-                if (Verified) Right("linkCenter",T("Later","Daha sonra"),374,36,"later");
+                Right("body",T("Quit ChatGPT completely and open it again. Start a new chat in Work or Codex and send the test message. Keep this window open.",
+                    "ChatGPT’yi tamamen kapatıp yeniden açın. Work veya Codex’te yeni bir sohbet başlatıp deneme mesajını gönderin. Bu pencere açık kalsın."),146,74);
+                Right("wait",Notice??T("Waiting for ChatGPT to find the drawing tools…","ChatGPT’nin çizim araçlarını bulması bekleniyor…"),238,52);
+                Right("primary",T("Copy test message","Deneme mesajını kopyala"),314,50,"test");
+                Right("secondary",T("Still waiting? Show help","Hâlâ bekliyor mu? Yardımı aç"),376,48,"help");
+                if (Verified) Right("linkCenter",T("Later","Daha sonra"),434,36,"later");
                 Right("small",T("Closing the window may leave ChatGPT running. Check for its icon near the clock and quit it there.",
                     "Pencereyi kapatmak ChatGPT’yi durdurmayabilir. Saatin yanındaki simgesinden çıkış yapın."),500,44);
             } else if (view == "gpthelp") {
@@ -117,11 +127,16 @@ namespace Insaat {
             } else if (view == "update") {
                 Top("","",T("Setup help","Kurulum yardımı"),"help");
                 Right("title",T("Update available","Güncelleme var"),92,44);
-                Right("body",T("New CAD tools are ready for "+Ai+". Your project folder and drawings stay as they are.",
-                    Ai+" için yeni çizim araçları hazır. Proje klasörünüz ve çizimleriniz olduğu gibi kalır."),146,52);
-                Right("wait",T("Version "+Version+" will become "+Latest,"Sürüm "+Version+" yerine "+Latest+" kurulacak"),222,52);
-                Right("primary",T("Update in "+Ai,Gpt?"ChatGPT’de güncelle":"Claude’da güncelle"),298,50,"update");
-                Right("linkCenter",T("Later","Daha sonra"),358,36,"later");
+                bool both=Other=="old";
+                Right("body",both?
+                    T("New CAD tools are ready for ChatGPT and Claude. Update one, then the other. Your project folder and drawings stay as they are.",
+                      "ChatGPT ve Claude için yeni çizim araçları hazır. Birini, sonra diğerini güncelleyin. Proje klasörünüz ve çizimleriniz olduğu gibi kalır."):
+                    T("New CAD tools are ready for "+Ai+(Other=="ready"?". "+OtherAi+" is already up to date.":".")+" Your project folder and drawings stay as they are.",
+                      Ai+" için yeni çizim araçları hazır."+(Other=="ready"?" "+OtherAi+" zaten güncel.":"")+" Proje klasörünüz ve çizimleriniz olduğu gibi kalır."),146,74);
+                Right("wait",T("Version "+Version+" will become "+Latest,"Sürüm "+Version+" yerine "+Latest+" kurulacak"),238,52);
+                if (both) Pair("primary",UpdateGpt,"updateGpt","primary",UpdateClaude,"updateClaude",314,50);
+                else Right("primary",Gpt?UpdateGpt:UpdateClaude,314,50,"update");
+                Right("linkCenter",T("Later","Daha sonra"),376,36,"later");
             } else if (view == "updating") {
                 Right("title",T("Approve the update","Güncellemeyi onaylayın"),92,44);
                 Right("body",T("Approve CADAIF in Claude Desktop, then start a new chat. This page changes when Claude loads the new version.",
@@ -136,15 +151,23 @@ namespace Insaat {
                 Top(Outdated?T("Update available","Güncelleme var"):"","update",T("Setup help","Kurulum yardımı"),"help");
                 Add("tick","",Left,84,56,56);
                 Right("title",T("You’re all set","Her şey hazır"),156,44);
-                Right("body",T(Ai+" is connected. You can now ask it to work on your projects.",
-                    Ai+" bağlandı. Artık projeleriniz üzerinde çalışmasını isteyebilirsiniz."),208,52);
+                bool pair=Other=="ready";
+                Right("body",pair?
+                    T("ChatGPT and Claude are connected. You can now ask either one to work on your projects.",
+                      "ChatGPT ve Claude bağlandı. Artık ikisinden de projeleriniz üzerinde çalışmasını isteyebilirsiniz."):
+                    T(Ai+" is connected. You can now ask it to work on your projects.",
+                      Ai+" bağlandı. Artık projeleriniz üzerinde çalışmasını isteyebilirsiniz."),208,52);
                 Right("label",T("Attach a drawing in chat, or keep it in this folder","Çizimi sohbete ekleyin veya bu klasöre koyun"),282,24);
                 Right("field",PathText,312,46);
                 Pair("primary",T("Open project folder","Proje klasörünü aç"),"folder",
                     "secondary",T("Add a drawing or PDF","Çizim veya PDF ekle"),"import",382,50);
-                Right("small",T("You can close this app. You only need "+(Gpt?"ChatGPT":"Claude Desktop")+" from now on.",
-                    "Bu uygulamayı kapatabilirsiniz. Artık yalnızca "+(Gpt?"ChatGPT":"Claude Desktop")+" yeterli."),456,44);
-                Right("link",Gpt?T("Connect Claude too","Claude’u da bağla"):T("Connect ChatGPT too (beta)","ChatGPT’yi de bağla (beta)"),524,36,"other");
+                string app=Gpt?"ChatGPT":"Claude Desktop";
+                Right("small",T("You can close this app. You only need "+(pair?"your AI app":app)+" from now on.",
+                    "Bu uygulamayı kapatabilirsiniz. Artık yalnızca "+(pair?"yapay zekâ uygulamanız":app)+" yeterli."),456,44);
+                if (Other=="old") Right("link",Gpt?T("Update Claude too","Claude’u da güncelle"):T("Update ChatGPT too","ChatGPT’yi de güncelle"),
+                    524,36,Gpt?"updateClaude":"updateGpt");
+                else Right("link",pair?T("Show "+OtherAi+" setup",OtherAi+" kurulumunu göster"):
+                    Gpt?T("Connect Claude too","Claude’u da bağla"):T("Connect ChatGPT too","ChatGPT’yi de bağla"),524,36,"other");
             } else if (view == "lt") {
                 Top(T("Back to help","Yardıma dön"),"help");
                 Right("title","AutoCAD LT 2024+",80,44);

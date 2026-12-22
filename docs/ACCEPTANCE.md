@@ -4,11 +4,12 @@ Use a disposable local folder and test drawings. Record the OS, client, CAD vers
 
 ## First Windows pilot
 
-1. Copy only `CADAIF-Windows.exe` to a Windows test account. Start with Claude Desktop signed in, internet available and no development tools installed. Check the controls at your usual display scaling. Choose **Türkçe** or **English**, then **Set up with Claude**.
-2. Approve the extension in Claude Desktop. If nothing opens, use **Show install steps → Copy extension file path** and follow the instructions in the window. Check that the guide waits for actual discovery of 12 tools. Start a new chat if necessary.
-3. Check that the green tick appears. Ask Claude for an Excel takeoff of sample_villa_plan.dxf. Verify that `Takeoffs` in the project folder has a newly generated workbook in the chosen language. Compare it with sample_takeoff.xlsx. Expect four rooms and 83.60 m². This first check needs no AutoCAD.
+1. Copy only `CADAIF-Windows.exe` to a Windows test account. Start with ChatGPT or Claude Desktop signed in, internet available and no development tools installed. Check the controls at your usual display scaling. Choose **Türkçe** or **English**, then your AI app. Repeat the whole pilot with the other one.
+2. For ChatGPT, click **Download and connect**, restart ChatGPT and send the test message in Work or Codex. Check that its other settings are unchanged. Open the project folder there, give it a job of several steps and check that the drawing reviewer starts. For Claude, approve the extension in Claude Desktop. If nothing opens, use **Show install steps → Copy extension file path** and follow the instructions in the window. Check that the guide waits for actual discovery of 12 tools. Start a new chat if necessary.
+3. Check that the green tick appears. Ask your AI app for an Excel takeoff of sample_villa_plan.dxf. Verify that `Takeoffs` in the project folder has a newly generated workbook in the chosen language. Compare it with sample_takeoff.xlsx. Expect four rooms and 83.60 m². This first check needs no AutoCAD.
    - **Window:** repeat at 100%, 125% and 150% display scaling. Text must be sharp and never cut off. Tab through the buttons and check that the focused one is visible. Use **Change** to pick a folder. Check that the door on the plan moves while waiting and stands open once connected.
-4. Reopen the app and check it remembers the project. Choose a test PDF or DXF from outside the project. Check the working copy under `Drawings`, paste the request into Claude and confirm the original file stays unchanged. Confirm that the folder in `cad_status` matches **Project folder**.
+   - **Both apps:** connect the second one from the last page. With an older version connected to both, open the new app, update one and check that it goes on to the other.
+4. Reopen the app and check it remembers the project. Choose a test PDF or DXF from outside the project. Check the working copy under `Drawings`, paste the request into your AI app and confirm the original file stays unchanged. Confirm that the folder in `cad_status` matches **Project folder**.
 5. For LT only, close AutoCAD and open **Setup help → AutoCAD LT**. Add the plug-in, reopen LT and test the worker as described below. Keep office security controls enabled.
 
 ## Full pack and native integrations

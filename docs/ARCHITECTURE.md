@@ -2,6 +2,8 @@
 
 ## 1. Design Goals (Built for a Non-Technical AEC / Construction Business)
 
+**ChatGPT and Claude are equal clients.** Both use the same 12 tools, server instructions, drafting rules and review checklist. `CADAIF-Windows.exe` connects either or both: ChatGPT through the `config.toml` it shares with Codex, Claude Desktop through the `.mcpb` extension. Second checks run as subagents inside the user's own app and plan. The server never calls a model API.
+
 1. **Zero-Config "Download & Click" Experience:**
    - **Claude Desktop (Team / Pro / Max seats):** Delivered as a single **`.mcpb` (MCP Bundle v0.4)** extension (`dist/cadaif.mcpb`). Non-technical staff drag-and-drop it onto Claude Desktop (or open *Settings → Extensions → Install Extension*), pick their project Drawings folder in Claude Desktop's native folder picker, and start chatting.
    - **One-Click Companion Installer (`Setup-Windows.bat` / `Setup-Mac.command`):** Auto-registers the AutoCAD LT LISP bridge into AutoCAD's Startup/Trusted Paths, checks for ODA File Converter (`DWG ↔ DXF`), configures a ready-to-open **Claude Code / Team project folder** (`.mcp.json`, `CLAUDE.md`, `.claude/skills/`), and opens a 1-page visual **Connection Doctor & Starter Prompts** dashboard.
@@ -20,7 +22,8 @@
 
 ```mermaid
 flowchart TD
-    subgraph Clients["Claude Team / Pro / Max Subscription Clients (No API Keys Needed)"]
+    subgraph Clients["ChatGPT and Claude subscription clients (no API keys needed)"]
+        GP["ChatGPT desktop app, Work and Codex\n(config.toml + AGENTS.md + reviewer)"]
         CD["Claude Desktop App\n(1-Click .mcpb Extension)"]
         CC["Claude Code CLI / VS Code\n(.mcp.json + CLAUDE.md + Skill)"]
     end
@@ -38,6 +41,7 @@ flowchart TD
         B4["Tier 4: Universal Offline Engine\nezdxf + ODA DWG↔DXF + PyMuPDF + Matplotlib PNG + OpenPyXL XLSX"]
     end
 
+    GP -->|stdio JSON-RPC| Tools
     CD -->|stdio JSON-RPC| Tools
     CC -->|stdio JSON-RPC| Tools
     Tools --> Guard --> Router

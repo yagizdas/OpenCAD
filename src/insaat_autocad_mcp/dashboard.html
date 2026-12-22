@@ -69,9 +69,9 @@ function language(lang){
  for(const id of ["en","tr"]) by(id).setAttribute("aria-pressed",id===lang);
  set("welcome",t("Review your first floor plan","İlk kat planınızı inceleyin"));
  const items=[
- data.pack?t("On Windows, open CADAIF-Windows.exe and approve setup in Claude Desktop. For Mac or Claude Code, see HOW_TO_USE.md.","Windows’ta CADAIF-Windows.exe dosyasını açıp Claude Desktop’ta kurulumu onaylayın. Mac veya Claude Code için HOW_TO_USE.md dosyasına bakın."):
- t("Open this project in Claude Code or select it in the Claude Desktop extension.","Bu projeyi Claude Code’da açın veya Claude Desktop uzantısında seçin."),
- t("Copy the Excel request below and paste it into Claude.","Aşağıdaki Excel isteğini kopyalayıp Claude’a yapıştırın."),
+ data.pack?t("On Windows, open CADAIF-Windows.exe and choose ChatGPT or Claude. For Mac, Codex or Claude Code, see HOW_TO_USE.md.","Windows’ta CADAIF-Windows.exe dosyasını açıp ChatGPT veya Claude’u seçin. Mac, Codex veya Claude Code için HOW_TO_USE.md dosyasına bakın."):
+ t("Open this folder in ChatGPT, Codex or Claude Code, or select it in the Claude Desktop extension.","Bu klasörü ChatGPT, Codex veya Claude Code’da açın ya da Claude Desktop uzantısında seçin."),
+ t("Copy the Excel request below and paste it into your AI app.","Aşağıdaki Excel isteğini kopyalayıp yapay zekâ uygulamanıza yapıştırın."),
  t("Check the four rooms and their 83.60 m² total against the sample villa.","Örnek villada dört odayı ve 83,60 m² toplam alanı kontrol edin.")];
  by("steps").replaceChildren(...items.map(s=>{let li=document.createElement("li");li.textContent=s;return li}));
  set("sample",t("Sample DXF","Örnek DXF"));set("excel",t("Excel takeoff","Excel metrajı"));
@@ -87,7 +87,7 @@ function language(lang){
  let checks=[["DXF · PNG",ok],["Excel",ok],[t("Net floor area","Net alan"),"83.60 m²"]];
  if(!data.pack)checks.push([t("System","Sistem"),data.system],["CAD",data.apps||t("DXF mode","DXF modu")],["ODA · DWG",data.oda?ok:missing],["Core Console",data.core?ok:missing],[t("Check time","Test süresi"),data.elapsed+" s"]);
  for(let [label,val] of checks){let p=document.createElement("p"),b=document.createElement("b");p.textContent=label;b.textContent=val;if(val===ok)b.className="ok";p.append(b);by("results").append(p)}
- set("note",data.pack?t("These checks ran when the pack was built. Try the Excel request to test your connection.","Örnek dosyalar paket hazırlanırken test edildi. Bağlantıyı sınamak için Excel isteğini deneyin."):t("Ask Claude to run cad_status to confirm its connection. DWG file exchange requires ODA File Converter.","Bağlantıyı doğrulamak için Claude’dan cad_status çalıştırmasını isteyin. DWG dönüşümü için ODA File Converter gerekir."));
+ set("note",data.pack?t("These checks ran when the pack was built. Try the Excel request to test your connection.","Örnek dosyalar paket hazırlanırken test edildi. Bağlantıyı sınamak için Excel isteğini deneyin."):t("Ask your AI app to run cad_status to confirm its connection. DWG file exchange requires ODA File Converter.","Bağlantıyı doğrulamak için yapay zekâ uygulamanızdan cad_status çalıştırmasını isteyin. DWG dönüşümü için ODA File Converter gerekir."));
  set("folder",data.root);
  by("actions").replaceChildren();
  for(const row of prompts){

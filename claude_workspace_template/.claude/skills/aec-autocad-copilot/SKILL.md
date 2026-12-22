@@ -29,7 +29,7 @@ Run layer_standard audit then remap with dry_run true on the working copy. Revie
 Use pdf_redline_ingest with a one-based page number. Check page PNG, callouts and revision rows. For drawing_diff set compare_to to the newer drawing or PDF. PDF coordinates are points. Confirm sheet scale and alignment before suggesting edits. Ask for review if no vector paths are available.
 
 ## Independent review
-After drafting or a job of several steps, ask the drawing-reviewer agent to check the result, if this app has it. Give it the user's request word for word and the paths, not your own opinion. Fix what it finds and ask again, up to two rounds. Report anything still open. Never let two agents edit.
+After drafting or a job of several steps, start the drawing-reviewer subagent to check the result and wait for its answer. If this app has no subagents, follow insaat://guide/review yourself, or give the user a review request to paste into a new chat. Give it the user's request word for word and the paths, not your own opinion. Fix what it finds and ask again, up to two rounds. Report anything still open. Never let two agents edit.
 
 ## Release
 Use drawing_render for overall view and bbox detail, then drawing_critique. Reopen and verify saved geometry. Include discrepancies, review status, output paths and backup in the handover. Never certify a design.

@@ -37,7 +37,7 @@ if (-not (Test-Path -LiteralPath $python)) {
 uv pip install --python $python "$PSScriptRoot\Package"
 if ($LASTEXITCODE -ne 0) { throw 'CAD package setup failed.' }
 New-Item -ItemType Directory -Path $project | Out-Null
-Get-ChildItem -LiteralPath "$PSScriptRoot\Sample-Workspace" -Force | Where-Object { $_.Name -in @(".mcp.json", "CLAUDE.md", ".claude") } | ForEach-Object {
+Get-ChildItem -LiteralPath "$PSScriptRoot\Sample-Workspace" -Force | Where-Object { $_.Name -in @(".mcp.json", "CLAUDE.md", ".claude", "AGENTS.md", ".agents", ".codex") } | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $project -Recurse
 }
 if ([Windows.Forms.MessageBox]::Show('Register the optional AutoCAD LT 2024+ startup plug-in for your user account? Close AutoCAD before accepting.', 'CADAIF', 'YesNo') -eq 'Yes') {
@@ -53,4 +53,4 @@ if ([Windows.Forms.MessageBox]::Show('Register the optional AutoCAD LT 2024+ sta
 }
 & $python -I -m insaat_autocad_mcp.doctor --workspace $project --language $lang --configure-client --open
 if ($LASTEXITCODE -ne 0) { throw 'The drawing test failed.' }
-[Windows.Forms.MessageBox]::Show("Ready. Use this folder in Claude Desktop or Claude Code:$([Environment]::NewLine)$project") | Out-Null
+[Windows.Forms.MessageBox]::Show("Ready. Use this folder in ChatGPT, Codex, Claude Desktop or Claude Code:$([Environment]::NewLine)$project") | Out-Null

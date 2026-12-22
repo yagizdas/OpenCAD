@@ -17,6 +17,7 @@ from insaat_autocad_mcp.doctor import self_test
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "CADAIF-Windows.exe"
+TEMPLATE = ROOT / "claude_workspace_template"
 
 
 def check_entry_sizes(bundle):
@@ -31,7 +32,9 @@ SCREENS = (
     "start",
     "install",
     "done",
+    "doneboth",
     "update",
+    "updateboth",
     "updating",
     "gpt",
     "gptwork",
@@ -91,6 +94,9 @@ def compile_guide(build, bundle, en):
         "portable.mcpb": bundle,
         "brand.png": ROOT / "icon.png",
         "PackageContents.xml": ROOT / "installers/PackageContents.xml",
+        "AGENTS.md": TEMPLATE / "AGENTS.md",
+        "SKILL.md": TEMPLATE / ".agents/skills/aec-autocad-copilot/SKILL.md",
+        "drawing-reviewer.toml": TEMPLATE / ".codex/agents/drawing-reviewer.toml",
     }
     for language, directory in [("tr", tr), ("en", en)]:
         for name in ("sample_villa_plan.dxf", "sample_villa_plan.png", "sample_takeoff.xlsx"):

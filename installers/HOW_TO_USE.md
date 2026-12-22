@@ -1,34 +1,45 @@
-# Windows · Claude Desktop
+# Windows · English
 
-1. **Open CADAIF-Windows.exe** and choose English. Click **Set up with Claude**. The app creates a new drawing folder and adds a sample villa. You need internet for the first setup and a Claude Desktop account.
-2. **Choose Install in Claude Desktop** and approve CADAIF. Keep the setup window open. If nothing opens, click **Show install steps**. If the app is still waiting after installation, start a new chat in Claude.
-3. **Wait for the green tick.** You can then close the app and ask Claude to work on your projects. To test it, ask for an Excel takeoff of sample_villa_plan.dxf. The four rooms should total **83.60 m²**.
+1. **Open CADAIF-Windows.exe** and choose English. The app will create a new drawing folder and add a sample villa. You need internet for the first setup.
+2. **Choose the AI app you use.**
+   - **ChatGPT** · Click **Download and connect**. Quit ChatGPT completely, reopen it, start a chat in Work or Codex and send the test message.
+   - **Claude** · Choose Install in Claude Desktop and approve CADAIF. If nothing opens, click **Show install steps**. If the app is still waiting, start a new chat in Claude.
+3. **Wait for the green tick.** You can then close the app and ask for work on your projects. To test it, ask for an Excel takeoff of sample_villa_plan.dxf. The four rooms should total **83.60 m²**.
 
-Open the app again to choose a drawing or PDF. The app makes a working copy. You control what goes to Claude. Keep original drawings outside the project. You can skip the rest of the pack for this setup.
+Use both? Choose **Connect ChatGPT too** or **Connect Claude too** on the last page.
 
-To update, download and open the new app, then click the update button. Your project folder stays the same.
+Open the app again to choose a drawing or PDF. The app makes a working copy. You control what goes to your AI app. Keep original drawings outside the project. You can skip the rest of the pack for this setup.
 
-**ChatGPT (beta)** · Install the ChatGPT desktop app. In CADAIF choose **Set up with ChatGPT (beta)** or **Connect ChatGPT too**, then **Download and connect**. Quit ChatGPT completely, reopen it and use Work or Codex.
+To update, download and open the new app, then click the update button for each AI app. Your project folder stays the same.
 
-## Windows · Türkçe
+# Windows · Türkçe
 
-1. **CADAIF-Windows.exe dosyasını açın.** Türkçe’yi seçin ve **Claude ile kur** düğmesine basın. Uygulama yeni bir çizim klasörü oluşturup örnek villayı ekler. İlk kurulum için internet bağlantısı ve Claude Desktop hesabı gerekir.
-2. **Claude Desktop’ta Yükle’yi seçin** ve CADAIF’a izin verin. Kurulum penceresini açık tutun. Pencere açılmazsa **Kurulum adımları** düğmesini kullanın. Kurulumdan sonra hâlâ bekliyorsanız Claude’da yeni bir sohbet açın.
-3. **Yeşil onay işaretini bekleyin.** Ardından uygulamayı kapatıp Claude’dan projeleriniz üzerinde çalışmasını isteyebilirsiniz. Denemek için sample_villa_plan.dxf dosyasının Excel metrajını isteyin. Dört odanın toplam net alanı **83,60 m²** olmalı.
+1. **CADAIF-Windows.exe dosyasını açın** ve Türkçe’yi seçin. Uygulama yeni bir çizim klasörü oluşturup örnek villayı ekler. İlk kurulum için internet gerekir.
+2. **Kullandığınız yapay zekâ uygulamasını seçin.**
+   - **ChatGPT** · **İndir ve bağla**’ya basın. ChatGPT’yi tamamen kapatıp yeniden açın, Work veya Codex’te sohbet başlatıp deneme mesajını gönderin.
+   - **Claude** · Claude Desktop’ta Yükle’yi seçip CADAIF’a izin verin. Pencere açılmazsa **Kurulum adımları** düğmesini kullanın. Hâlâ bekliyorsa Claude’da yeni bir sohbet açın.
+3. **Yeşil onay işaretini bekleyin.** Ardından uygulamayı kapatıp projeleriniz üzerinde çalışmasını isteyebilirsiniz. Denemek için sample_villa_plan.dxf dosyasının Excel metrajını isteyin. Dört odanın toplam net alanı **83,60 m²** olmalı.
 
-Kendi çiziminizi veya PDF’inizi seçmek için uygulamayı yeniden açın. Uygulama dosyanın kopyasını oluşturur. Claude’a ne göndereceğinize siz karar verirsiniz. Asıl dosyaları proje klasörünün dışında tutun. Bu kurulum için paketteki diğer dosyalara ihtiyacınız yok.
+İkisini de mi kullanıyorsunuz? Son sayfada **ChatGPT’yi de bağla** veya **Claude’u da bağla**’yı seçin.
 
-Güncellemek için yeni uygulamayı indirip açın ve güncelleme düğmesine basın. Proje klasörünüz aynı kalır.
+Kendi çiziminizi veya PDF’inizi seçmek için uygulamayı yeniden açın. Uygulama dosyanın kopyasını oluşturur. Yapay zekâya ne göndereceğinize siz karar verirsiniz. Asıl dosyaları proje klasörünün dışında tutun. Bu kurulum için paketteki diğer dosyalara ihtiyacınız yok.
 
-**ChatGPT (beta)** · ChatGPT masaüstü uygulamasını kurun. CADAIF’ta **ChatGPT ile kur (beta)** veya **ChatGPT’yi de bağla** düğmesini, ardından **İndir ve bağla**’yı seçin. ChatGPT’yi tamamen kapatıp yeniden açın. Work veya Codex kullanın.
+Güncellemek için yeni uygulamayı indirip açın ve her yapay zekâ uygulaması için güncelleme düğmesine basın. Proje klasörünüz aynı kalır.
 
-## Mac or Claude Code · Mac veya Claude Code
+## Mac, Codex or Claude Code · Mac, Codex veya Claude Code
 
 Extract the entire ZIP and open QuickStart-Dashboard.html. Choose one installation method.
 
 - **Claude Desktop on Mac** · Open cadaif.mcpb inside 1-Click-Claude-Desktop-Extension. Select Sample-Workspace, keep auto and choose en or tr. For manual installation, follow [Claude’s instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
-- **Claude Code** · Run Setup-Windows.bat or Setup-Mac.command. Select a location for My-CAD-Workspace. Open that project in Claude Code and approve the connection. On Mac, install Python 3 if prompted.
-- **Türkçe** · ZIP dosyasını tamamen açın. QuickStart-Dashboard.html içinde Türkçe’yi seçin. Mac’te Claude Desktop için cadaif.mcpb dosyasını kurup Sample-Workspace klasörünü, auto ve tr seçeneklerini seçin. Claude Code için sisteminize uygun Setup dosyasını çalıştırın. Oluşan My-CAD-Workspace klasörünü Claude Code’da açıp bağlantıyı onaylayın.
+- **ChatGPT, Codex or Claude Code** · Run Setup-Windows.bat or Setup-Mac.command. Select a location for My-CAD-Workspace. Open that folder in ChatGPT, Codex or Claude Code, trust it and approve the connection. On Mac, install Python 3 if prompted.
+- **Türkçe** · ZIP dosyasını tamamen açın. QuickStart-Dashboard.html içinde Türkçe’yi seçin. Mac’te Claude Desktop için cadaif.mcpb dosyasını kurup Sample-Workspace klasörünü, auto ve tr seçeneklerini seçin. ChatGPT, Codex veya Claude Code için sisteminize uygun Setup dosyasını çalıştırın. Oluşan My-CAD-Workspace klasörünü bu uygulamada açın, klasöre güvenin ve bağlantıyı onaylayın.
+
+## New in 1.7 · 1.7 ile gelenler
+
+- **ChatGPT and Claude side by side** · Choose your AI app at the start. If you use both, each one gets its own update.
+- **Second check in ChatGPT** · Open the project folder in Work or Codex. After a longer job, a separate reviewer checks the drawing against your request.
+- **ChatGPT ve Claude yan yana** · Başlangıçta uygulamanızı seçin. İkisini de kullanıyorsanız her biri ayrı güncellenir.
+- **ChatGPT’de ikinci kontrol** · Proje klasörünü Work veya Codex’te açın. Uzun bir işten sonra ayrı bir denetçi çizimi isteğinizle karşılaştırır.
 
 ## New in 1.6 · 1.6 ile gelenler
 
@@ -54,4 +65,4 @@ DXF works without AutoCAD. DWG file conversion needs ODA File Converter. Keep or
 
 For optional live lines and circles on AutoCAD LT 2024+, close AutoCAD first. In the Windows app choose **Setup help → AutoCAD LT → Add AutoCAD LT plug-in**. Restart LT, open a saved DWG copy in Model and type INSAAT. Press Esc to stop and check edits before saving. Use one worker at a time. If the command is missing, use the app’s **Show the file for APPLOAD** link to find mcp_dispatch.lsp. Keep CAD security enabled.
 
-To disconnect, remove CADAIF from Claude Desktop’s Extensions settings. Keep the drawing folder and reports. To remove an LT plug-in installed by this app, close AutoCAD and remove InsaatCAD.bundle in %APPDATA%/Autodesk/ApplicationPlugins. Remove its Startup Suite entry if you added one manually.
+To disconnect, turn off or remove cadaif in ChatGPT under Settings → MCP servers, or remove CADAIF from Claude Desktop’s Extensions settings. Keep the drawing folder and reports. To remove an LT plug-in installed by this app, close AutoCAD and remove InsaatCAD.bundle in %APPDATA%/Autodesk/ApplicationPlugins. Remove its Startup Suite entry if you added one manually.

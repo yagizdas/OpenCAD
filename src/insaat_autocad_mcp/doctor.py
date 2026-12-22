@@ -120,6 +120,28 @@ def configure_client(root, lang, python):
     path.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def configure_chatgpt(root, lang, python):
+    """Point the project's own ChatGPT and Codex settings at this computer's tools."""
+    path = root / ".codex/config.toml"
+    if path.is_symlink():
+        raise PermissionError("Choose a regular config file")
+    if not path.is_file():
+        return
+    values = {
+        "command": str(python),
+        "args": ["-I", "-m", "insaat_autocad_mcp"],
+        "INSAAT_WORKSPACE": str(root),
+        "INSAAT_LANG": lang,
+    }
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines):
+        key = line.partition(" = ")[0]
+        if key in values:
+            # JSON strings and lists of strings are also valid TOML.
+            lines[number] = f"{key} = {json.dumps(values[key], ensure_ascii=False)}"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Check the local drawing workspace")
     parser.add_argument("--workspace", type=Path)
@@ -133,6 +155,7 @@ def main():
     try:
         if args.configure_client:
             configure_client(folder, lang, sys.executable)
+            configure_chatgpt(folder, lang, sys.executable)
         page, elapsed = dashboard(folder, lang)
     except (OSError, ValueError, RuntimeError, KeyError) as exc:
         parser.exit(1, f"CAD check failed. Check folder permissions and setup. {exc}\n")

@@ -33,6 +33,33 @@ namespace Insaat {
             return stream;
         }
 
+        // When this AI app was last set up or updated.
+        public static DateTime Changed(string storage, string client) {
+            return File.GetLastWriteTimeUtc(Path.Combine(storage, StateFile(client)));
+        }
+
+        // Drafting rules and a read-only reviewer, for ChatGPT chats opened in the project folder.
+        // Optional, and never replaces a file someone may have edited.
+        static readonly Dictionary<string, string> Guides = new Dictionary<string, string> {
+            {"AGENTS.md", "AGENTS.md"},
+            {"SKILL.md", ".agents/skills/aec-autocad-copilot/SKILL.md"},
+            {"drawing-reviewer.toml", ".codex/agents/drawing-reviewer.toml"}};
+
+        void AddGuides() {
+            if (Client != "chatgpt") return;
+            foreach (var guide in Guides) {
+                string path = Path.Combine(Folder, guide.Value.Replace('/', Path.DirectorySeparatorChar));
+                try {
+                    if (File.Exists(path)) continue;
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    using (var src = Asset(guide.Key))
+                    using (var dst = new FileStream(path, FileMode.CreateNew)) src.CopyTo(dst);
+                }
+                catch (IOException) {}
+                catch (UnauthorizedAccessException) {}
+            }
+        }
+
         public static string FreeFolder(string parent) {
             for (int n = 1; n <= 999; n++) {
                 string name = n == 1 ? "CADAIF" : "CADAIF " + n;
@@ -102,6 +129,7 @@ namespace Insaat {
             var project = new Project { Folder = Folder, Language = Language, Client = client, Id = Guid.NewGuid().ToString("N") };
             project.MakeExtension(storage);
             project.Save(storage);
+            project.AddGuides();
             return project;
         }
 
@@ -120,6 +148,7 @@ namespace Insaat {
             Id = PendingId;
             PendingId = null;
             Save(storage);
+            AddGuides();
             // ChatGPT connections unpack several hundred megabytes. The replaced copy is no longer listed.
             try { if (RegularDirectory(oldTools)) Directory.Delete(oldTools, true); }
             catch (IOException) {}
@@ -199,6 +228,7 @@ namespace Insaat {
                 throw;
             }
             project.Save(storage);
+            project.AddGuides();
             return project;
         }
 
@@ -236,7 +266,7 @@ namespace Insaat {
             }
         }
 
-        // Opaque copy names keep untrusted filenames out of instructions sent to Claude.
+        // Opaque copy names keep untrusted filenames out of instructions sent to the AI app.
         public string Import(string source) {
             string ext = Path.GetExtension(source).ToLowerInvariant();
             if (ext != ".pdf" && ext != ".dxf" && ext != ".dwg") throw new ArgumentException("DXF, DWG, PDF");

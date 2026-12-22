@@ -46,7 +46,7 @@ async def test_stdio(tmp_path):
             "compare_revisions",
         }
         assert "birimleri" in (await client.get_prompt("takeoff_to_excel")).messages[0].content.text
-        assert len((await client.list_resources()).resources) == 2
+        assert len((await client.list_resources()).resources) == 3
         resource = await client.read_resource("insaat://guide/villa")
         assert len(json.loads(resource.contents[0].text)["rooms"]) == 4
 
@@ -136,7 +136,9 @@ async def test_turkish_client_setup(tmp_path):
     book = load_workbook(project / "sample_takeoff.xlsx")
     assert book.active["A1"].value == "Kategori"
     assert book.active["B3"].value == "A-ODA" and book.active["F3"].value == 83.6
-    cfg = json.loads((project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["insaat-cad"]
+    cfg = json.loads((project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"][
+        "insaat-cad"
+    ]
     async with mcp.Client(mcp.StdioServerParameters(**cfg, cwd=tmp_path)) as client:
         status = await client.call_tool("cad_status")
         assert status.structured_content["workspace"] == [str(project)]
@@ -164,3 +166,43 @@ async def test_optional_windows_setup_receipt(tmp_path, monkeypatch):
     receipt.write_text("existing")
     await create_server(project).list_tools()
     assert receipt.read_text() == "existing"
+
+
+async def test_first_tool_use_also_counts_as_connected(tmp_path, monkeypatch):
+    from insaat_autocad_mcp.config import Config
+    from insaat_autocad_mcp.server import create_server
+
+    identifier = "7c" * 16
+    monkeypatch.setenv("INSAAT_SETUP_ID", identifier)
+    await create_server(Config((tmp_path.resolve(),))).call_tool("cad_status", {})
+    assert (tmp_path / f".insaat-{identifier}.ready").read_text().strip() == "12"
+
+
+def test_chatgpt_and_claude_get_the_same_rules(tmp_path):
+    import shutil
+    import tomllib
+
+    from insaat_autocad_mcp import doctor
+
+    source = Path(__file__).resolve().parents[1] / "claude_workspace_template"
+    project = tmp_path / "Örnek Proje"
+    shutil.copytree(source, project)
+
+    def text(name):
+        return (project / name).read_text(encoding="utf-8")
+
+    assert text("AGENTS.md") == text("CLAUDE.md")
+    skill = "skills/aec-autocad-copilot/SKILL.md"
+    assert text(f".agents/{skill}") == text(f".claude/{skill}")
+    body = Path(doctor.__file__).with_name("review.md").read_text(encoding="utf-8")
+    agent = tomllib.loads(text(".codex/agents/drawing-reviewer.toml"))
+    _, head, claude = text(".claude/agents/drawing-reviewer.md").split("---\n", 2)
+    assert agent["developer_instructions"] == body and claude.strip() == body.strip()
+    assert f"description: {agent['description']}" in head
+
+    doctor.configure_chatgpt(project, "tr", r"C:\Program Files\python.exe")
+    server = tomllib.loads(text(".codex/config.toml"))["mcp_servers"]["cadaif"]
+    assert server["command"] == r"C:\Program Files\python.exe"
+    assert server["args"] == ["-I", "-m", "insaat_autocad_mcp"]
+    assert server["env"]["INSAAT_WORKSPACE"] == str(project)
+    assert server["env"]["INSAAT_LANG"] == "tr"
