@@ -25,7 +25,7 @@ class Router:
                             path is None or path == active
                         ):
                             return com_backend.ComBackend(self.ws, app)
-                    except (ValueError, PermissionError):
+                    except (ValueError, PermissionError, com_backend.com_error):
                         pass
             if wanted in ("auto", "lisp_ipc"):
                 worker = lisp_ipc_backend.active(config.queue)
@@ -39,6 +39,11 @@ class Router:
                 exe = accore_backend.executable()
                 if exe:
                     return accore_backend.AccoreBackend(self.ws, exe)
+        if wanted == "com":
+            why = com_backend.explain(self.ws)
+            if why.startswith("Connected"):
+                why += " It is not the file you named. Use live_path from cad_status."
+            raise ValueError(why)
         if wanted not in ("auto", "ezdxf"):
             raise ValueError(f"{wanted} unavailable for this drawing. Check CAD status and path.")
         return self.files
@@ -65,6 +70,9 @@ class Router:
             if isinstance(native, com_backend.ComBackend)
             else None,
             "reason": reason,
+            "live_editing": "Ready through the AutoCAD LT worker."
+            if isinstance(native, lisp_ipc_backend.LispIPCBackend)
+            else com_backend.explain(self.ws),
             "file_backend": "ezdxf",
             "live_path": live_path,
             "routing": "File tools use ezdxf. Set live=true with the matching path for COM. Restricted AutoLISP selects a native adapter automatically.",

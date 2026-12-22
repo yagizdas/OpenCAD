@@ -16,6 +16,10 @@ async def main():
         if result.is_error:
             raise SystemExit(result.content[0].text)
         print("Connected", result.structured_content["workspace"])
+        why = result.structured_content["live_editing"]
+        print("Live editing:", why)
+        if "not running" not in why:
+            raise SystemExit("The test computer has no AutoCAD")
 
 
 asyncio.run(main())

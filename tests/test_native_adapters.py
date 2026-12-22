@@ -120,8 +120,56 @@ def test_router_priority(router, monkeypatch, tmp_path):
     assert router.choose(target).name == "accore"
     monkeypatch.setattr(module.accore_backend, "executable", lambda: None)
     assert router.choose(target).name == "ezdxf"
-    with pytest.raises(ValueError, match="unavailable"):
+    with pytest.raises(ValueError, match="another system|not running"):
         router.choose(target, "com")
+
+
+def test_status_says_why_autocad_is_not_ready(tmp_path, monkeypatch):
+    import insaat_autocad_mcp.backends.com_backend as com
+    import insaat_autocad_mcp.router as module
+    from insaat_autocad_mcp.config import Config
+
+    (tmp_path / "project").mkdir()
+    router = module.Router(Config(((tmp_path / "project").resolve(),)))
+    assert "Windows" in router.status()["live_editing"] or com.sys.platform == "win32"
+    for name in (module, com):
+        monkeypatch.setattr(name, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(module.lisp_ipc_backend, "active", lambda q: None)
+
+    def said(app, programs=()):
+        monkeypatch.setattr(com, "_running", lambda: app)
+        monkeypatch.setattr(com, "_programs", lambda: list(programs))
+        status = router.status()
+        assert (status["live_path"] is not None) == status["live_editing"].startswith("Connected")
+        return status["live_editing"]
+
+    def cad(file, count=1):
+        name = Path(file).name or "Drawing1.dwg"
+        active = SimpleNamespace(FullName=str(file), Name=name)
+        documents = SimpleNamespace(Count=count)
+        return SimpleNamespace(ActiveDocument=active, Documents=documents, Version="25.1")
+
+    class Busy:
+        Documents = SimpleNamespace(Count=1)
+
+        @property
+        def ActiveDocument(self):
+            raise com.com_error
+
+    assert "not running" in said(None)
+    assert "Run as administrator" in said(None, ["acad.exe"])
+    assert "plug-in" in said(None, ["acadlt.exe"])
+    assert "no drawing open" in said(cad("", 0))
+    assert "never been saved" in said(cad(""))
+    assert "busy" in said(Busy())
+    outside = said(cad(tmp_path / "other/client.dwg"))
+    assert "client.dwg is not in the CADAIF project folder" in outside and "Save As" in outside
+    assert str(router.ws.config.root) in outside
+    drawing = router.ws.config.root / "plan.dwg"
+    drawing.write_bytes(b"dwg")
+    assert "plan.dwg is the active drawing" in said(cad(drawing))
+    with pytest.raises(ValueError, match="not the file you named"):
+        router.choose(router.ws.config.root / "else.dwg", "com")
 
 
 def test_dwg_reads_through_installed_autocad(tmp_path, monkeypatch):

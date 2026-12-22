@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("CADAIF")]
 [assembly: System.Reflection.AssemblyDescription("Drawing review and quantity takeoffs for ChatGPT and Claude")]
-[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.7.1.0")]
 
 namespace Insaat {
     sealed class App : Form {

@@ -3,6 +3,7 @@
 import io
 import math
 import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -55,7 +56,8 @@ def discover():
     return found
 
 
-def connect():
+def _running():
+    """A CAD program that answers us. One with a drawing open comes first."""
     if sys.platform != "win32":
         return None
     try:
@@ -67,14 +69,81 @@ def connect():
         pythoncom.CoInitialize()
         message_filter.install()
         _sta.ready = True
+    empty = None
     for prog in discover():
         try:
             app = win32com.client.GetActiveObject(prog)
             if app.Documents.Count:
                 return app
+            empty = empty or app
         except (pythoncom.com_error, AttributeError):
             continue
-    return None
+    return empty
+
+
+def connect():
+    app = _running()
+    try:
+        return app if app and app.Documents.Count else None
+    except (com_error, AttributeError):
+        return None
+
+
+def _programs():
+    """Names of the CAD programs Windows is running, also those we may not talk to."""
+    try:
+        listed = subprocess.run(
+            ["tasklist", "/FO", "CSV", "/NH"],
+            check=False,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    names = [line.split(",")[0].strip('"').lower() for line in listed.splitlines()]
+    return [n for n in names if n in ("acad.exe", "acadlt.exe", "zwcad.exe", "gcad.exe")]
+
+
+def explain(ws):
+    """Why live editing works or not right now, in words the user can act on."""
+    if sys.platform != "win32":
+        return "Live editing needs AutoCAD on Windows. CADAIF is running on another system."
+    app = _running()
+    if app is None:
+        programs = _programs()
+        if "acadlt.exe" in programs:
+            return (
+                "AutoCAD LT is running. It has no live connection without the optional plug-in: "
+                "Setup help, then AutoCAD LT, in the CADAIF app."
+            )
+        if programs:
+            return (
+                "AutoCAD is running, but Windows does not let CADAIF reach it. Close any dialog in "
+                "AutoCAD. If that does not help, close AutoCAD and open it normally, not with "
+                "Run as administrator. The AI app must run as the same Windows user."
+            )
+        return "AutoCAD is not running on this computer. Open the drawing in AutoCAD first."
+    folder = ws.config.root
+    try:
+        if not app.Documents.Count:
+            return "AutoCAD is running with no drawing open. Its Start tab does not count."
+        full = str(app.ActiveDocument.FullName)
+        name = str(app.ActiveDocument.Name)
+    except (com_error, AttributeError):
+        return "AutoCAD is busy. Finish the current command or close its dialog, then try again."
+    if not full or not Path(full).is_absolute():
+        return f"The active drawing {name} has never been saved. Save it in {folder} first."
+    try:
+        ws.path(full)
+    except (ValueError, PermissionError):
+        return (
+            f"The active drawing {name} is not in the CADAIF project folder, so it is left alone. "
+            f"In AutoCAD, use Save As to put a copy in {folder} and keep that copy active."
+        )
+    return f"Connected. {name} is the active drawing and can be edited live."
 
 
 PLOTTER = "DWG To PDF.pc3"

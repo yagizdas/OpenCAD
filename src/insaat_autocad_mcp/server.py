@@ -183,7 +183,7 @@ def create_server(config=None):
 
     @tool("CAD connection", read=True)
     def cad_status():
-        """Check engines, workspace, language and active file."""
+        """Check engines, workspace, language and active file. Tell the user what live_editing says."""
         return router.status()
 
     @tool("Manage drawing")
