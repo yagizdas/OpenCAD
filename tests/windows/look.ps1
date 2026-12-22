@@ -10,9 +10,13 @@ public static class Win { public struct R { public int L,T,Rt,B; }
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint n, IntPtr on, uint save);
 [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, IntPtr t); }
 "@
 [void][Win]::SetProcessDPIAware()
+# Test computers have animations off. Most people have them on.
+foreach ($effect in 0x103F, 0x1003) { [void][Win]::SystemParametersInfo($effect, 0, 1, 0) }
+"Animations: $([Windows.Forms.SystemInformation]::IsMenuAnimationEnabled), remote: $([Windows.Forms.SystemInformation]::TerminalServerSession)"
 New-Item -ItemType Directory -Force screens | Out-Null
 $app = Start-Process $Exe -PassThru
 $auto = [System.Windows.Automation.AutomationElement]
@@ -37,6 +41,18 @@ function Save($name) {
     $g.ReleaseHdc($dc)
     $image.Save("$PWD/screens/$name.png")
     "$name $($image.Width)x$($image.Height)"
+}
+# Fail when the model looks the same in two pictures.
+function Moved($first, $second) {
+    $a = New-Object Drawing.Bitmap "$PWD/screens/$first.png"
+    $b = New-Object Drawing.Bitmap "$PWD/screens/$second.png"
+    $changed = 0
+    for ($x = 20; $x -lt 420; $x += 5) { for ($y = 180; $y -lt 480; $y += 5) {
+        if ([Math]::Abs($a.GetPixel($x, $y).G - $b.GetPixel($x, $y).G) -gt 6) { $changed++ }
+    } }
+    $a.Dispose(); $b.Dispose()
+    "$first to ${second}: $changed points changed"
+    if ($changed -lt 40) { throw "The model did not move" }
 }
 function Desktop($name) {
     $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -83,7 +99,7 @@ function Click($name) {
     Start-Sleep -Milliseconds 700
 }
 try {
-    Save "1-start"
+    Save "0-building"; Start-Sleep 4; Save "1-start"; Moved "0-building" "1-start"
     Click "Türkçe"; Save "2-start-tr"
     Click "English"
     Click "Change"
@@ -95,7 +111,7 @@ try {
     Start-Sleep 1
     Click "Claude"; Save "3-no-claude-help"
     Click "Copy extension file path"; Save "4-copied"
-    Click "Back"; Save "5-install"
+    Click "Back"; Save "5-install"; Start-Sleep 5; Save "5b-daylight"; Moved "5-install" "5b-daylight"
     Click "Already installed? Try the sample"; Save "6-work"
     $state = Get-Content (Join-Path $env:LOCALAPPDATA "InsaatCAD/Guide/active-project.json") | ConvertFrom-Json
     # Stand in for Claude finding the tools.
